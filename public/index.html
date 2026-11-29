@@ -2,20 +2,63 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FAF6EF">
 <title>CivicVoice AI</title>
-<style>
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:18px/1.5 system-ui,sans-serif;background:#f4f6fb;color:#14213d;text-align:center;padding:24px}
-.box{max-width:440px}
-h1{margin:0 0 8px}
-.ok{display:inline-block;margin-top:12px;padding:6px 14px;border-radius:999px;background:#d9f3e8;color:#12805c;font-size:15px}
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="box">
-  <h1>CivicVoice AI</h1>
-  <p>Speak your neighbourhood problem. We help you report it.</p>
-  <span class="ok">Setup check: the project is running</span>
-</div>
+<div id="net" class="net" hidden role="status"></div>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <rect width="48" height="48" rx="14" fill="#D9472B"/>
+      <path d="M13 15h22a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H25l-7 6v-6h-5a3 3 0 0 1-3-3V18a3 3 0 0 1 3-3z" fill="#FAF6EF"/>
+      <path d="M17 23v2M21 20v8M25 18v12M29 21v6M33 23v2" stroke="#D9472B" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+    </svg>
+    <span class="name">CivicVoice AI</span>
+  </div>
+  <div class="pills" id="pills" role="group" aria-label="Language"></div>
+</header>
+
+<main id="home" class="view">
+  <section class="micwrap">
+    <button id="mic" class="mic" aria-label="Tap and Speak">
+      <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path fill="#fff" d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm6-4a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A6 6 0 0 0 18 11z"/></svg>
+    </button>
+    <div id="micl" class="micl" data-k="tap"></div>
+    <div class="row2">
+      <button id="typebtn" class="ghost" data-k="type"></button>
+      <button id="rep" class="ghost" data-k="repeat"></button>
+    </div>
+  </section>
+  <div id="typebox" class="typebox" hidden>
+    <div class="row"><input id="box" type="text" autocomplete="off" data-p="ph"><button id="send" class="btn" data-k="send"></button></div>
+    <p class="tip">Tip: dictation tools like Wispr Flow also work in this box.</p>
+  </div>
+  <div id="log" class="log" aria-live="polite"></div>
+  <div id="panel"></div>
+  <details class="opts">
+    <summary>Settings</summary>
+    <label><input type="checkbox" id="el"> <span data-k="elder"></span></label>
+    <label><input type="checkbox" id="rd"> <span data-k="read"></span></label>
+    <label><span data-k="speed"></span>
+      <select id="sp"><option value="0.7">0.7x</option><option value="0.9" selected>0.9x</option><option value="1.1">1.1x</option></select>
+    </label>
+  </details>
+</main>
+
+<main id="saved" class="view" hidden>
+  <h2 data-k="saved"></h2>
+  <div id="sum" class="sum"></div>
+  <div id="list"></div>
+</main>
+
+<nav class="tabs">
+  <button id="tabH" class="on" data-k="home"></button>
+  <button id="tabS" data-k="saved"></button>
+</nav>
+<script src="strings.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

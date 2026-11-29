@@ -1,0 +1,87 @@
+'use strict';
+const LANGS = {
+  en: { label: 'English', code: 'en-IN' },
+  hi: { label: 'हिन्दी', code: 'hi-IN' },
+  mr: { label: 'मराठी', code: 'mr-IN' },
+  kn: { label: 'ಕನ್ನಡ', code: 'kn-IN' }
+};
+const CATS = ['road', 'garbage', 'water', 'light', 'drain'];
+const STATUSES = ['Registered', 'Under Review', 'Assigned', 'Work in Progress', 'Resolved', 'Reopened'];
+// Keyword rules (no AI model, no keys). Covers English, Hindi, Marathi, Kannada and mixed speech.
+const KW = {
+  road: /pothole|road|crack|gaddha|gadda|sadak|rasta|खड्डा|गड्ढा|सड़क|रस्ता|रास्ता|ರಸ್ತೆ|ಗುಂಡಿ/i,
+  garbage: /garbage|waste|trash|dustbin|litter|kachra|kasa|कचरा|कूड़ा|कचऱ्या|ಕಸ/i,
+  water: /water|tap|pipe|leak|supply|paani|pani|neeru|नल|पानी|पाणी|ನೀರು|ನಲ್ಲಿ/i,
+  light: /street ?light|lamp|bulb|light|batti|बत्ती|लाइट|दिवा|ದೀಪ|ಲೈಟ್/i,
+  drain: /drain|sewage|sewer|gutter|nali|नाली|गटार|सीवर|ಚರಂಡಿ/i
+};
+const LM = /((?:\S+\s+){1,3})(?:ke paas|ke bahar|ke samne|के पास|के बाहर|के सामने|जवळ|ಹತ್ತಿರ)|(?:near|opposite|outside|behind|next to)\s+([^,.]{3,40})/i;
+const NO = /\b(no|nope|not|nahi|nahin|nahi|naahi|illa|still|abhi bhi)\b|नहीं|नाही|ಇಲ್ಲ/i;
+const YES = /\b(yes|yeah|yep|fixed|done|haan|haa|ha|hoy|houdu)\b|हाँ|हां|हो|होय|ಹೌದು/i;
+const UNSURE = /not sure|pakka nahi|nahi pata|पक्का नहीं|खात्री नाही|ಖಚಿತವಿಲ್ಲ/i;
+const S = {
+  en: {
+    tap: 'Tap and Speak', stop: 'Listening… tap to stop', type: 'Type instead', saved: 'Saved Complaints', home: 'Home',
+    ph: 'Speak or type here', send: 'Send', askDesc: 'Please describe the problem.', askArea: 'Which area is this in?',
+    askLm: 'Is there a landmark nearby? You can say "I am not sure".', noted: 'I noted {c}.', pick: 'Please choose the category that fits best.',
+    which: 'Did you mean one of these?', evQ: 'Optional: add a photo, your location or a voice note.', photo: 'Add photo', loc: 'Share location',
+    note: 'Voice note', remove: 'Remove', review: 'Please check your complaint', cat: 'Category', desc: 'Description', area: 'Area',
+    lm: 'Landmark', lang: 'Language', ev: 'Evidence', none: 'None', demo: 'Demo only - this does not submit to a government portal.',
+    confirm: 'Confirm and Save', draft: 'Save draft offline', done: 'Saved. Your demo ID is CV-DEMO-{id}. Status: Recorded in CivicVoice demo.',
+    noise: 'There was background noise. Please repeat just the area name, or type it below.', silence: 'I did not catch that. Tap to speak again or type below.',
+    nf: 'I could not find ID {id}. Say the last four digits again or tap your complaint below.', st: 'Complaint {id} status: {s}.',
+    rq: 'This complaint is marked Resolved. Has the {c} problem been fixed?', fixed: 'Yes, Fixed', still: 'No, Still an Issue',
+    reo: 'Got it. I have marked this complaint as Reopened and saved your feedback.', thx: 'Thank you for confirming.',
+    off: 'Offline Mode - saving locally', offb: 'Saved Offline - Not Yet Confirmed', rev: 'Review and confirm', elder: 'Elder mode (large text)',
+    read: 'Read aloud', speed: 'Speed', repeat: 'Repeat', empty: 'No saved complaints yet.', unsure: 'I am not sure',
+    cats: { road: 'Road damage / potholes', garbage: 'Garbage accumulation', water: 'Water-supply issue', light: 'Streetlight not working', drain: 'Drainage / sewage issue' }
+  },
+  hi: {
+    tap: 'बोलने के लिए दबाएँ', stop: 'सुन रहा हूँ… रोकने के लिए दबाएँ', type: 'टाइप करें', saved: 'सहेजी शिकायतें', home: 'होम',
+    ph: 'यहाँ बोलें या लिखें', send: 'भेजें', askDesc: 'कृपया समस्या बताइए।', askArea: 'यह किस इलाके में है?',
+    askLm: 'पास में कोई पहचान की जगह है? आप "पक्का नहीं" कह सकते हैं।', noted: 'मैंने {c} नोट किया है।', pick: 'कृपया सही श्रेणी चुनिए।',
+    which: 'क्या आपका मतलब इनमें से कोई है?', evQ: 'वैकल्पिक: फोटो, लोकेशन या आवाज़ नोट जोड़ें।', photo: 'फोटो जोड़ें', loc: 'लोकेशन साझा करें',
+    note: 'आवाज़ नोट', remove: 'हटाएँ', review: 'कृपया अपनी शिकायत जाँचें', cat: 'श्रेणी', desc: 'विवरण', area: 'इलाका',
+    lm: 'पहचान की जगह', lang: 'भाषा', ev: 'सबूत', none: 'कोई नहीं', demo: 'सिर्फ़ डेमो - यह किसी सरकारी पोर्टल पर जमा नहीं होती।',
+    confirm: 'पक्का करें और सहेजें', draft: 'ऑफ़लाइन ड्राफ़्ट सहेजें', done: 'सहेज ली गई। आपकी डेमो आईडी CV-DEMO-{id} है। स्थिति: CivicVoice डेमो में दर्ज।',
+    noise: 'आसपास शोर था। कृपया सिर्फ़ इलाके का नाम दोबारा बोलें, या नीचे टाइप करें।', silence: 'मुझे सुनाई नहीं दिया। दोबारा बोलने के लिए दबाएँ या नीचे टाइप करें।',
+    nf: 'आईडी {id} नहीं मिली। आखिरी चार अंक फिर बोलें या नीचे अपनी शिकायत चुनें।', st: 'शिकायत {id} की स्थिति: {s}।',
+    rq: 'यह शिकायत Resolved दिख रही है। क्या {c} की समस्या ठीक हो गई?', fixed: 'हाँ, ठीक हुआ', still: 'नहीं, अभी भी समस्या है',
+    reo: 'ठीक है। मैंने शिकायत को Reopened कर दिया और आपकी प्रतिक्रिया सहेज ली।', thx: 'पुष्टि के लिए धन्यवाद।',
+    off: 'ऑफ़लाइन मोड - फ़ोन में सहेज रहे हैं', offb: 'ऑफ़लाइन सहेजा - अभी पुष्ट नहीं', rev: 'जाँचें और पक्का करें', elder: 'बड़ा टेक्स्ट',
+    read: 'बोलकर सुनाएँ', speed: 'गति', repeat: 'दोहराएँ', empty: 'अभी कोई शिकायत नहीं।', unsure: 'पक्का नहीं',
+    cats: { road: 'सड़क खराब / गड्ढे', garbage: 'कचरे का ढेर', water: 'पानी की समस्या', light: 'स्ट्रीटलाइट बंद', drain: 'नाली / सीवर की समस्या' }
+  },
+  mr: {
+    tap: 'बोलण्यासाठी दाबा', stop: 'ऐकत आहे… थांबवण्यासाठी दाबा', type: 'टाइप करा', saved: 'जतन केलेल्या तक्रारी', home: 'मुख्यपृष्ठ',
+    ph: 'इथे बोला किंवा लिहा', send: 'पाठवा', askDesc: 'कृपया समस्या सांगा.', askArea: 'हे कोणत्या भागात आहे?',
+    askLm: 'जवळ एखादी खूण आहे का? तुम्ही "खात्री नाही" म्हणू शकता.', noted: 'मी {c} नोंदवले आहे.', pick: 'कृपया योग्य प्रकार निवडा.',
+    which: 'तुम्हाला यापैकी काही म्हणायचे आहे का?', evQ: 'पर्यायी: फोटो, लोकेशन किंवा आवाजाची नोंद जोडा.', photo: 'फोटो जोडा', loc: 'लोकेशन शेअर करा',
+    note: 'आवाजाची नोंद', remove: 'काढा', review: 'कृपया तुमची तक्रार तपासा', cat: 'प्रकार', desc: 'वर्णन', area: 'भाग',
+    lm: 'जवळची खूण', lang: 'भाषा', ev: 'पुरावा', none: 'काही नाही', demo: 'फक्त डेमो - ही तक्रार सरकारी पोर्टलवर सादर होत नाही.',
+    confirm: 'निश्चित करा आणि जतन करा', draft: 'ऑफलाइन मसुदा जतन करा', done: 'जतन झाले. तुमचा डेमो आयडी CV-DEMO-{id} आहे. स्थिती: CivicVoice डेमोमध्ये नोंद.',
+    noise: 'आजूबाजूला आवाज होता. कृपया फक्त भागाचे नाव पुन्हा सांगा, किंवा खाली टाइप करा.', silence: 'मला ऐकू आले नाही. पुन्हा बोलण्यासाठी दाबा किंवा खाली टाइप करा.',
+    nf: 'आयडी {id} सापडला नाही. शेवटचे चार अंक पुन्हा सांगा किंवा खाली तक्रार निवडा.', st: 'तक्रार {id} ची स्थिती: {s}.',
+    rq: 'ही तक्रार Resolved दाखवत आहे. {c} ची समस्या सुटली का?', fixed: 'हो, सुटली', still: 'नाही, अजूनही समस्या आहे',
+    reo: 'ठीक आहे. मी तक्रार Reopened केली आणि तुमचा अभिप्राय जतन केला.', thx: 'पुष्टीबद्दल धन्यवाद.',
+    off: 'ऑफलाइन मोड - फोनमध्ये जतन करत आहे', offb: 'ऑफलाइन जतन - अजून निश्चित नाही', rev: 'तपासा आणि निश्चित करा', elder: 'मोठा मजकूर',
+    read: 'वाचून दाखवा', speed: 'गती', repeat: 'पुन्हा सांगा', empty: 'अजून कोणतीही तक्रार नाही.', unsure: 'खात्री नाही',
+    cats: { road: 'रस्ता खराब / खड्डे', garbage: 'कचऱ्याचा ढीग', water: 'पाणी पुरवठा समस्या', light: 'पथदिवा बंद', drain: 'गटार / सांडपाणी समस्या' }
+  },
+  kn: {
+    tap: 'ಮಾತನಾಡಲು ಒತ್ತಿ', stop: 'ಆಲಿಸುತ್ತಿದ್ದೇನೆ… ನಿಲ್ಲಿಸಲು ಒತ್ತಿ', type: 'ಟೈಪ್ ಮಾಡಿ', saved: 'ಉಳಿಸಿದ ದೂರುಗಳು', home: 'ಮುಖಪುಟ',
+    ph: 'ಇಲ್ಲಿ ಮಾತನಾಡಿ ಅಥವಾ ಬರೆಯಿರಿ', send: 'ಕಳುಹಿಸಿ', askDesc: 'ದಯವಿಟ್ಟು ಸಮಸ್ಯೆಯನ್ನು ಹೇಳಿ.', askArea: 'ಇದು ಯಾವ ಪ್ರದೇಶದಲ್ಲಿದೆ?',
+    askLm: 'ಹತ್ತಿರ ಯಾವುದಾದರೂ ಗುರುತಿನ ಸ್ಥಳವಿದೆಯೇ? "ಖಚಿತವಿಲ್ಲ" ಎನ್ನಬಹುದು.', noted: 'ನಾನು {c} ಎಂದು ಗುರುತಿಸಿದ್ದೇನೆ.', pick: 'ದಯವಿಟ್ಟು ಸರಿಯಾದ ವರ್ಗ ಆರಿಸಿ.',
+    which: 'ಇವುಗಳಲ್ಲಿ ಯಾವುದನ್ನು ಹೇಳುತ್ತಿದ್ದೀರಿ?', evQ: 'ಐಚ್ಛಿಕ: ಫೋಟೋ, ಸ್ಥಳ ಅಥವಾ ಧ್ವನಿ ಟಿಪ್ಪಣಿ ಸೇರಿಸಿ.', photo: 'ಫೋಟೋ ಸೇರಿಸಿ', loc: 'ಸ್ಥಳ ಹಂಚಿ',
+    note: 'ಧ್ವನಿ ಟಿಪ್ಪಣಿ', remove: 'ತೆಗೆಯಿರಿ', review: 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ದೂರನ್ನು ಪರಿಶೀಲಿಸಿ', cat: 'ವರ್ಗ', desc: 'ವಿವರ', area: 'ಪ್ರದೇಶ',
+    lm: 'ಗುರುತಿನ ಸ್ಥಳ', lang: 'ಭಾಷೆ', ev: 'ಸಾಕ್ಷ್ಯ', none: 'ಯಾವುದೂ ಇಲ್ಲ', demo: 'ಡೆಮೊ ಮಾತ್ರ - ಇದು ಸರ್ಕಾರಿ ಪೋರ್ಟಲ್‌ಗೆ ಸಲ್ಲಿಕೆಯಾಗುವುದಿಲ್ಲ.',
+    confirm: 'ಖಚಿತಪಡಿಸಿ ಮತ್ತು ಉಳಿಸಿ', draft: 'ಆಫ್‌ಲೈನ್ ಡ್ರಾಫ್ಟ್ ಉಳಿಸಿ', done: 'ಉಳಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಡೆಮೊ ಐಡಿ CV-DEMO-{id}. ಸ್ಥಿತಿ: CivicVoice ಡೆಮೊದಲ್ಲಿ ದಾಖಲಾಗಿದೆ.',
+    noise: 'ಸುತ್ತಲೂ ಶಬ್ದವಿತ್ತು. ದಯವಿಟ್ಟು ಪ್ರದೇಶದ ಹೆಸರನ್ನು ಮಾತ್ರ ಮತ್ತೆ ಹೇಳಿ, ಅಥವಾ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.', silence: 'ನನಗೆ ಕೇಳಿಸಲಿಲ್ಲ. ಮತ್ತೆ ಮಾತನಾಡಲು ಒತ್ತಿ ಅಥವಾ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
+    nf: 'ಐಡಿ {id} ಸಿಗಲಿಲ್ಲ. ಕೊನೆಯ ನಾಲ್ಕು ಅಂಕಿಗಳನ್ನು ಮತ್ತೆ ಹೇಳಿ ಅಥವಾ ಕೆಳಗಿನಿಂದ ದೂರನ್ನು ಆರಿಸಿ.', st: 'ದೂರು {id} ಸ್ಥಿತಿ: {s}.',
+    rq: 'ಈ ದೂರು Resolved ಎಂದು ತೋರಿಸುತ್ತಿದೆ. {c} ಸಮಸ್ಯೆ ಸರಿಯಾಯಿತೇ?', fixed: 'ಹೌದು, ಸರಿಯಾಗಿದೆ', still: 'ಇಲ್ಲ, ಇನ್ನೂ ಸಮಸ್ಯೆ ಇದೆ',
+    reo: 'ಸರಿ. ನಾನು ದೂರನ್ನು Reopened ಮಾಡಿ ನಿಮ್ಮ ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು ಉಳಿಸಿದ್ದೇನೆ.', thx: 'ದೃಢೀಕರಿಸಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದ.',
+    off: 'ಆಫ್‌ಲೈನ್ ಮೋಡ್ - ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸುತ್ತಿದೆ', offb: 'ಆಫ್‌ಲೈನ್ ಉಳಿಸಲಾಗಿದೆ - ಇನ್ನೂ ದೃಢಪಟ್ಟಿಲ್ಲ', rev: 'ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಖಚಿತಪಡಿಸಿ', elder: 'ದೊಡ್ಡ ಅಕ್ಷರ',
+    read: 'ಓದಿ ಹೇಳಿ', speed: 'ವೇಗ', repeat: 'ಮತ್ತೆ ಹೇಳಿ', empty: 'ಇನ್ನೂ ಯಾವುದೇ ದೂರುಗಳಿಲ್ಲ.', unsure: 'ಖಚಿತವಿಲ್ಲ',
+    cats: { road: 'ರಸ್ತೆ ಹಾನಿ / ಗುಂಡಿಗಳು', garbage: 'ಕಸ ಸಂಗ್ರಹ', water: 'ನೀರು ಪೂರೈಕೆ ಸಮಸ್ಯೆ', light: 'ಬೀದಿ ದೀಪ ಕೆಟ್ಟಿದೆ', drain: 'ಚರಂಡಿ / ಒಳಚರಂಡಿ ಸಮಸ್ಯೆ' }
+  }
+};
