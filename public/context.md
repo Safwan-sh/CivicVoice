@@ -80,3 +80,12 @@ This remains a **local demo**, not a government-service integration. Reports are
 ## Run locally
 
 From this directory, serve the static files, for example with `python -m http.server 8000`, then open `http://localhost:8000`. No install/build step is required.
+
+
+## Corrected Janamitra logo asset (2026-11-30)
+
+- Replaced the previous `janamitra-mark.jpg`, which was itself a cropped source image missing the right-side waveform bars, with a fresh crop from the user's newly supplied full 1600×1600 logo artwork.
+- The new crop contains the complete yellow dot and all seven waveform bars; the large empty canvas and unrelated corner sparkle are excluded.
+- Updated `.logo` to use a natural horizontal aspect ratio (`44×38px`, `40×35px` on narrow screens), `object-fit: contain`, and no rounded clipping, so the full mark remains visible without being squeezed into a square.
+- The HTML header and favicon continue to reference `janamitra-mark.jpg`; no JavaScript or reporting behavior changed.
+- Verified the replacement image's dimensions and inspected its content; confirmed all waveform bars and the yellow dot are inside the crop.
