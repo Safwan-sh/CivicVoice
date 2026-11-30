@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="var(--page)">
+<meta name="description" content="Janamitra — People's Friend. Speak or type civic issues, save reports and check demo status in your language.">
+<title>Janamitra — People's Friend</title>
+<link rel="icon" type="image/jpeg" href="janamitra-mark.jpg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="net" class="net" hidden role="status"></div>
+<header class="top">
+  <button id="bRead" class="ic speaker" aria-label="Toggle audio replies" aria-pressed="true">◖))</button>
+  <div class="brand" aria-label="Janamitra — People's Friend">
+    <img class="logo" src="janamitra-mark.jpg" alt="">
+    <div class="brand-copy"><span class="name">Janamitra</span><span class="tagline">ಜನಮಿತ್ರ • जनमित्र • PEOPLE'S FRIEND</span></div>
+  </div>
+  <div class="icons">
+    <button id="bElder" class="ic" aria-label="Increase text size" aria-pressed="false">A+</button>
+    <button id="bFolder" class="ic" aria-label="Saved demo records">▣</button>
+  </div>
+</header>
+<div class="pills" id="pills" role="group" aria-label="Language"></div>
+
+<div id="stage" class="stage">
+  <section id="home" class="view">
+    <div id="banner"></div>
+    <section class="hero">
+      <h1>Speak now.<br>Report easily.</h1>
+      <button id="mic" class="micpill"><span aria-hidden="true">🎙</span> <span id="micl" data-k="tap">Tap and Speak to Report</span></button>
+      <p id="hint" class="hint">Press Enter to send your issue · Demo only, saved on this device.</p>
+    </section>
+    <div id="log" class="log" aria-live="polite"></div>
+    <div id="panel"></div>
+    <section class="tools-section">
+      <h2>Voice Tools &amp; Records</h2>
+      <div class="tool-grid">
+        <button class="tool-card pink" id="toolStatus"><span class="tool-icon">▥</span><strong>Check Status<br>by Voice</strong><small>Say your last 4 digits</small></button>
+        <button class="tool-card green" id="toolVerify"><span class="tool-icon">☑</span><em class="tag action">ACTION</em><strong>Verify Resolved<br>Issue</strong><small id="verifyCount">Review a resolved report</small></button>
+        <button class="tool-card yellow" id="toolDrafts"><span class="tool-icon">⌁</span><strong>Offline Drafts</strong><small>Review &amp; confirm</small></button>
+        <button class="tool-card purple" id="toolRecords"><span class="tool-icon">▣</span><em class="tag demo-tag">DEMO</em><strong>Saved Demo Records</strong><small id="recordCount">Your saved reports</small></button>
+      </div>
+    </section>
+  </section>
+  <section id="saved" class="view" hidden>
+    <h2 data-k="saved"></h2><div id="sum" class="sum"></div><div id="list"></div>
+  </section>
+  <section id="notes" class="view" hidden>
+    <h2 data-k="notes"></h2><button id="allow" class="btn alt" data-k="allow"></button><div id="nlist"></div>
+  </section>
+  <section id="detail" class="view" hidden></section>
+</div>
+<div id="composer" class="composer-shell">
+      <div class="entry-row">
+        <input id="box" type="text" autocomplete="off" data-p="ph" placeholder="Or type your issue...">
+        <button id="cam" class="ic" aria-label="Add a photo" title="Add a photo">📷</button>
+        <button id="locQuick" class="ic" aria-label="Share location" title="Share location">📍</button>
+        <button id="send" class="send-btn" type="button" data-k="send" aria-label="Send message">Send</button>
+        <input id="pic" type="file" accept="image/*" hidden>
+      </div>
+</div>
+<nav class="tabs">
+  <button id="tabH" class="on" data-k="home"></button>
+  <button id="tabS" data-k="saved"></button>
+</nav>
+<script src="strings.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
