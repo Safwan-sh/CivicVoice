@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#FAF6EF">
-<title>CivicVoice AI</title>
+<meta name="theme-color" content="#F2E9DA">
+<title>Civic Voice</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -12,48 +12,52 @@
 <header class="top">
   <div class="brand">
     <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
-      <rect width="48" height="48" rx="14" fill="#D9472B"/>
-      <path d="M13 15h22a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H25l-7 6v-6h-5a3 3 0 0 1-3-3V18a3 3 0 0 1 3-3z" fill="#FAF6EF"/>
-      <path d="M17 23v2M21 20v8M25 18v12M29 21v6M33 23v2" stroke="#D9472B" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      <rect width="48" height="48" rx="14" fill="#2E3033"/>
+      <path d="M13 15h22a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H25l-7 6v-6h-5a3 3 0 0 1-3-3V18a3 3 0 0 1 3-3z" fill="#F2E9DA"/>
+      <path d="M17 23v2M21 20v8M25 18v12M29 21v6M33 23v2" stroke="#2E3033" stroke-width="2.4" stroke-linecap="round" fill="none"/>
     </svg>
-    <span class="name">CivicVoice AI</span>
+    <span class="name">Civic Voice</span>
   </div>
-  <div class="pills" id="pills" role="group" aria-label="Language"></div>
+  <div class="icons">
+    <button id="bRep" class="ic" aria-label="Repeat">&#8635;</button>
+    <button id="bBell" class="ic" aria-label="Notifications">&#128276;<span id="dot" class="dot" hidden></span></button>
+    <button id="bRead" class="ic" aria-label="Read aloud" aria-pressed="true">&#128266;</button>
+    <button id="bElder" class="ic" aria-label="Elder mode" aria-pressed="false">A+</button>
+  </div>
 </header>
+<div class="pills" id="pills" role="group" aria-label="Language"></div>
 
-<main id="home" class="view">
-  <section class="micwrap">
-    <button id="mic" class="mic" aria-label="Tap and Speak">
-      <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path fill="#fff" d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm6-4a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A6 6 0 0 0 18 11z"/></svg>
-    </button>
-    <div id="micl" class="micl" data-k="tap"></div>
-    <div class="row2">
-      <button id="typebtn" class="ghost" data-k="type"></button>
-      <button id="rep" class="ghost" data-k="repeat"></button>
-    </div>
+<div id="stage" class="stage">
+  <section id="home" class="view">
+    <div id="banner"></div>
+    <div id="log" class="log" aria-live="polite"></div>
+    <div id="panel"></div>
   </section>
-  <div id="typebox" class="typebox" hidden>
-    <div class="row"><input id="box" type="text" autocomplete="off" data-p="ph"><button id="send" class="btn" data-k="send"></button></div>
-    <p class="tip">Tip: dictation tools like Wispr Flow also work in this box.</p>
+  <section id="saved" class="view" hidden>
+    <h2 data-k="saved"></h2>
+    <div id="sum" class="sum"></div>
+    <div id="list"></div>
+  </section>
+  <section id="notes" class="view" hidden>
+    <h2 data-k="notes"></h2>
+    <button id="allow" class="btn alt" data-k="allow"></button>
+    <div id="nlist"></div>
+  </section>
+  <section id="detail" class="view" hidden></section>
+</div>
+
+<div id="dock" class="dock">
+  <p id="hint" class="hint"></p>
+  <div class="row">
+    <button id="mic" class="micpill" aria-label="Tap and Speak"><span aria-hidden="true">&#127908;</span> <span id="micl" data-k="tap"></span></button>
+    <button id="cam" class="ic big" aria-label="Photo">&#128247;</button>
+    <input id="pic" type="file" accept="image/*" hidden>
   </div>
-  <div id="log" class="log" aria-live="polite"></div>
-  <div id="panel"></div>
-  <details class="opts">
-    <summary>Settings</summary>
-    <label><input type="checkbox" id="el"> <span data-k="elder"></span></label>
-    <label><input type="checkbox" id="rd"> <span data-k="read"></span></label>
-    <label><span data-k="speed"></span>
-      <select id="sp"><option value="0.7">0.7x</option><option value="0.9" selected>0.9x</option><option value="1.1">1.1x</option></select>
-    </label>
-  </details>
-</main>
-
-<main id="saved" class="view" hidden>
-  <h2 data-k="saved"></h2>
-  <div id="sum" class="sum"></div>
-  <div id="list"></div>
-</main>
-
+  <div class="row">
+    <input id="box" type="text" autocomplete="off" data-p="ph">
+    <button id="send" class="btn" data-k="send"></button>
+  </div>
+</div>
 <nav class="tabs">
   <button id="tabH" class="on" data-k="home"></button>
   <button id="tabS" data-k="saved"></button>

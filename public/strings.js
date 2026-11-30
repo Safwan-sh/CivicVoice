@@ -85,3 +85,36 @@ const S = {
     cats: { road: 'ರಸ್ತೆ ಹಾನಿ / ಗುಂಡಿಗಳು', garbage: 'ಕಸ ಸಂಗ್ರಹ', water: 'ನೀರು ಪೂರೈಕೆ ಸಮಸ್ಯೆ', light: 'ಬೀದಿ ದೀಪ ಕೆಟ್ಟಿದೆ', drain: 'ಚರಂಡಿ / ಒಳಚರಂಡಿ ಸಮಸ್ಯೆ' }
   }
 };
+
+// Extra strings for the refined build
+Object.assign(S.en, {
+  title: 'Title', cid: 'Complaint ID', notes: 'Notifications', formal: 'Formal description for authorities', copy: 'Copy', back: 'Back',
+  allow: 'Allow notifications', photoQ: 'I cannot recognise photos by myself. What does this photo show?',
+  askDesc2: 'Please describe it in a few words and say the nearest landmark.', rvw: 'Your complaint is still under review.',
+  askId: 'Which complaint? Say the 4-digit ID or tap one below.', novoice: 'This device has no voice for this language, so replies are shown as text only.',
+  autosend: 'Sending in 3 seconds. Tap the box to edit.', tip: 'Tip: dictation tools like Wispr Flow also work in this box.', open: 'Open'
+});
+Object.assign(S.hi, {
+  title: 'शीर्षक', cid: 'शिकायत आईडी', notes: 'सूचनाएँ', formal: 'अधिकारियों के लिए औपचारिक विवरण', copy: 'कॉपी करें', back: 'वापस',
+  allow: 'सूचनाएँ चालू करें', photoQ: 'मैं फोटो खुद नहीं पहचान सकता। यह फोटो किस बारे में है?',
+  askDesc2: 'कृपया थोड़े शब्दों में बताइए और सबसे पास की पहचान की जगह बताइए।', rvw: 'आपकी शिकायत अभी समीक्षा में है।',
+  askId: 'कौन सी शिकायत? 4 अंकों की आईडी बोलें या नीचे चुनें।', novoice: 'इस फ़ोन में इस भाषा की आवाज़ नहीं है, इसलिए जवाब सिर्फ़ लिखे दिखेंगे।',
+  autosend: '3 सेकंड में भेज रहा हूँ। बदलने के लिए बॉक्स दबाइए।', tip: 'सुझाव: Wispr Flow जैसे डिक्टेशन टूल भी इस बॉक्स में काम करते हैं।', open: 'खोलें'
+});
+Object.assign(S.mr, {
+  title: 'शीर्षक', cid: 'तक्रार आयडी', notes: 'सूचना', formal: 'अधिकाऱ्यांसाठी औपचारिक वर्णन', copy: 'कॉपी करा', back: 'मागे',
+  allow: 'सूचना चालू करा', photoQ: 'मला फोटो स्वतः ओळखता येत नाही. हा फोटो कशाबद्दल आहे?',
+  askDesc2: 'कृपया थोडक्यात सांगा आणि जवळची खूण सांगा.', rvw: 'तुमची तक्रार अजूनही तपासणीत आहे.',
+  askId: 'कोणती तक्रार? ४ अंकी आयडी सांगा किंवा खाली निवडा.', novoice: 'या फोनमध्ये या भाषेचा आवाज नाही, त्यामुळे उत्तरे फक्त लिखित दिसतील.',
+  autosend: '३ सेकंदात पाठवत आहे. बदलण्यासाठी बॉक्सला स्पर्श करा.', tip: 'टीप: Wispr Flow सारखी डिक्टेशन साधनेही या बॉक्समध्ये चालतात.', open: 'उघडा'
+});
+Object.assign(S.kn, {
+  title: 'ಶೀರ್ಷಿಕೆ', cid: 'ದೂರು ಐಡಿ', notes: 'ಅಧಿಸೂಚನೆಗಳು', formal: 'ಅಧಿಕಾರಿಗಳಿಗಾಗಿ ಔಪಚಾರಿಕ ವಿವರ', copy: 'ನಕಲಿಸಿ', back: 'ಹಿಂದೆ',
+  allow: 'ಅಧಿಸೂಚನೆ ಅನುಮತಿಸಿ', photoQ: 'ನನಗೆ ಫೋಟೋವನ್ನು ತಾನೇ ಗುರುತಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಈ ಫೋಟೋ ಯಾವುದರ ಬಗ್ಗೆ?',
+  askDesc2: 'ದಯವಿಟ್ಟು ಕೆಲವು ಪದಗಳಲ್ಲಿ ಹೇಳಿ ಮತ್ತು ಹತ್ತಿರದ ಗುರುತಿನ ಸ್ಥಳ ಹೇಳಿ.', rvw: 'ನಿಮ್ಮ ದೂರು ಇನ್ನೂ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ.',
+  askId: 'ಯಾವ ದೂರು? 4 ಅಂಕಿಯ ಐಡಿ ಹೇಳಿ ಅಥವಾ ಕೆಳಗೆ ಆರಿಸಿ.', novoice: 'ಈ ಫೋನ್‌ನಲ್ಲಿ ಈ ಭಾಷೆಯ ಧ್ವನಿ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಉತ್ತರಗಳು ಬರಹದಲ್ಲಿ ಮಾತ್ರ ಕಾಣುತ್ತವೆ.',
+  autosend: '3 ಸೆಕೆಂಡ್‌ನಲ್ಲಿ ಕಳುಹಿಸುತ್ತಿದ್ದೇನೆ. ಬದಲಿಸಲು ಬಾಕ್ಸ್ ಒತ್ತಿ.', tip: 'ಸಲಹೆ: Wispr Flow ಮುಂತಾದ ಡಿಕ್ಟೇಶನ್ ಸಾಧನಗಳೂ ಈ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತವೆ.', open: 'ತೆರೆಯಿರಿ'
+});
+const STEPS = ['Registered', 'Under Review', 'Assigned', 'Work in Progress', 'Resolved'];
+const CAT_EN = { road: 'Road damage / potholes', garbage: 'Garbage accumulation', water: 'Water-supply issue', light: 'Streetlight not working', drain: 'Drainage / sewage issue' };
+const CAT_TITLE = { road: 'Road damage', garbage: 'Garbage', water: 'Water supply issue', light: 'Streetlight not working', drain: 'Drainage issue' };

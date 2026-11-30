@@ -1,10 +1,10 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const h = (tag, txt, cls) => { const e = document.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
-const fresh = () => ({ step: 'idle', cats: [], cat: null, desc: '', area: '', lm: '', photo: null, loc: '', note: '', draftId: null });
+const fresh = () => ({ step: 'idle', cat: null, title: '', desc: '', area: '', lm: '', photo: null, loc: '', note: '', draftId: null });
 
-let lang = 'en', db = [], speak = false, rate = 0.9, rec = null, listening = false, silenceT = null;
-let lastQ = '', pendingRes = null, st = fresh();
+let lang = 'en', db = [], notes = [], speak = true, rec = null, listening = false, silenceT = null, autoT = null;
+let lastQ = '', pendingRes = null, st = fresh(), noVoiceShown = false, view = 'home', backTo = 'home';
 
 const T = k => S[lang][k];
 const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
@@ -13,76 +13,101 @@ const catName = c => S[lang].cats[c];
 // ---------- storage ----------
 function load() {
   try { db = JSON.parse(localStorage.getItem('cv_demo') || '[]'); } catch (e) { db = []; }
+  try { notes = JSON.parse(localStorage.getItem('cv_notes') || '[]'); } catch (e) { notes = []; }
   try { lang = localStorage.getItem('cv_lang') || 'en'; } catch (e) { /* storage blocked */ }
 }
-function persist() { try { localStorage.setItem('cv_demo', JSON.stringify(db)); } catch (e) { /* ignore */ } }
+function persist() {
+  try { localStorage.setItem('cv_demo', JSON.stringify(db)); localStorage.setItem('cv_notes', JSON.stringify(notes)); } catch (e) { /* too large or blocked */ }
+}
 function newId() {
   let id;
   do { id = String(1000 + Math.floor(Math.random() * 9000)); } while (db.some(r => r.demo_id.endsWith(id)));
   return 'CV-DEMO-' + id;
 }
 
-// ---------- conversation ----------
+// ---------- views ----------
+function showView(v) {
+  view = v;
+  ['home', 'saved', 'notes', 'detail'].forEach(x => { $(x).hidden = x !== v; });
+  $('dock').hidden = v !== 'home';
+  $('tabH').classList.toggle('on', v === 'home'); $('tabS').classList.toggle('on', v === 'saved');
+  if (v === 'saved') drawSaved();
+  if (v === 'notes') drawNotes();
+  $('stage').scrollTop = v === 'home' ? $('stage').scrollHeight : 0;
+}
+
+// ---------- conversation and voice output ----------
 function add(msg, cls) {
   const d = h('div', msg, 'msg ' + cls);
   $('log').append(d);
-  d.scrollIntoView({ block: 'nearest' });
+  $('stage').scrollTop = $('stage').scrollHeight;
   return d;
 }
-function say(msg) {
-  lastQ = msg;
-  add(msg, 'bot');
+function voiceFor() {
+  const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+  const code = LANGS[lang].code;
+  const m = vs.filter(v => v.lang && v.lang.toLowerCase().startsWith(code.slice(0, 2)));
+  const score = v => (/google|natural|neural|online/i.test(v.name) ? 3 : 0) + (v.lang.toLowerCase().replace('_', '-') === code.toLowerCase() ? 2 : 0) + (v.localService ? 0 : 1);
+  return m.sort((a, b) => score(b) - score(a))[0] || null;
+}
+function talk(msg) {
   if (!speak) return;
   try {
+    const v = voiceFor();
+    if (!v) { if (!noVoiceShown) { noVoiceShown = true; add(T('novoice'), 'bot'); } return; }
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(msg);
-    u.lang = LANGS[lang].code; u.rate = rate;
+    u.voice = v; u.lang = v.lang; u.rate = 0.9;
     speechSynthesis.speak(u);
-  } catch (e) { /* no speech voice available */ }
+  } catch (e) { /* speech not available */ }
 }
-function showType() { $('typebox').hidden = false; }
+function say(msg) { lastQ = msg; add(msg, 'bot'); talk(msg); }
 function clearPanel() { $('panel').innerHTML = ''; }
 function chips(items, onPick) {
   const w = h('div', null, 'chips');
   items.forEach(([label, val]) => { const b = h('button', label); b.onclick = () => onPick(val); w.append(b); });
   return w;
 }
+function setHint(t) { $('hint').textContent = t; }
 
 // ---------- voice input ----------
 function listen(onFinal) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (listening) { rec.stop(); return; }
-  if (!SR) { showType(); add('Voice input needs Chrome or Edge. Please type below.', 'bot'); return; }
-  if (!navigator.onLine) { showType(); add(T('off'), 'bot'); return; }
+  if (!SR) { add('Voice input needs Chrome or Edge. Please type below.', 'bot'); return; }
+  if (!navigator.onLine) { add(T('off'), 'bot'); return; }
   try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  clearTimeout(autoT);
   rec = new SR();
   rec.lang = LANGS[lang].code;
   rec.interimResults = true;
   let heard = false;
   rec.onstart = () => {
-    listening = true;
-    $('mic').classList.add('on');
-    $('micl').textContent = T('stop');
-    silenceT = setTimeout(() => { if (!heard) { rec.stop(); say(T('silence')); showType(); } }, 5000);
+    listening = true; $('mic').classList.add('on'); $('micl').textContent = T('stop');
+    silenceT = setTimeout(() => { if (!heard) { rec.stop(); say(T('silence')); } }, 5000);
   };
   rec.onspeechstart = () => { heard = true; clearTimeout(silenceT); };
   rec.onresult = e => {
     heard = true; clearTimeout(silenceT);
     const last = e.results[e.results.length - 1];
-    const text = [...e.results].map(x => x[0].transcript).join(' ');
-    showType(); $('box').value = text;
-    if (last.isFinal) { $('box').value = ''; onFinal(text, last[0].confidence); }
+    $('box').value = [...e.results].map(x => x[0].transcript).join(' ');
+    if (last.isFinal) onFinal($('box').value, last[0].confidence);
   };
-  rec.onerror = () => { if (!heard) say(T('silence')); showType(); };
-  rec.onend = () => {
-    listening = false; clearTimeout(silenceT);
-    $('mic').classList.remove('on'); $('micl').textContent = T('tap');
-  };
+  rec.onerror = () => { if (!heard) say(T('silence')); };
+  rec.onend = () => { listening = false; clearTimeout(silenceT); $('mic').classList.remove('on'); $('micl').textContent = T('tap'); };
   rec.start();
 }
+// The transcript goes into the box so it can be edited; it sends itself after 3 seconds unless touched.
 function heardMain(text, conf) {
-  if (conf && conf < 0.55) { add(text, 'me low'); say(T('noise')); showType(); return; }
-  add(text, 'me'); handle(text);
+  if (conf && conf < 0.55) { add(text, 'me low'); $('box').value = ''; say(T('noise')); $('box').focus(); return; }
+  setHint(T('autosend'));
+  clearTimeout(autoT);
+  autoT = setTimeout(send, 3000);
+}
+function send() {
+  clearTimeout(autoT); setHint(T('tip'));
+  const t = $('box').value.trim();
+  if (t) { $('box').value = ''; add(t, 'me'); handle(t); }
 }
 
 // ---------- routing ----------
@@ -90,20 +115,34 @@ function handle(raw) {
   const t = raw.trim();
   if (!t) return;
   const id = (t.match(/\b(\d{4})\b/) || [])[1];
-  if (id && /status|complaint|check|स्थिति|स्थिती|शिकायत|तक्रार|ಸ್ಥಿತಿ|ದೂರು/i.test(t)) { statusFlow(id); return; }
+  const asks = /status|check|स्थिति|स्थिती|ಸ್ಥಿತಿ|kya hua|क्या हुआ|ಏನಾಯಿತು/i.test(t);
+  if (st.step === 'idle' && (asks || (id && /complaint|शिकायत|तक्रार|ದೂರು/i.test(t)))) {
+    if (id) statusFlow(id);
+    else if (db.length === 1) statusFlow(db[0].demo_id.slice(-4));
+    else if (!db.length) say(T('empty'));
+    else { say(T('askId')); recentChips(); }
+    return;
+  }
   if (pendingRes) { answerResolution(t); return; }
-  if (st.step === 'idle') startReport(t);
+  if (st.step === 'idle' || st.step === 'cat') startReport(t);
+  else if (st.step === 'desc') { st.desc = t; grabLandmark(t); afterCat(); }
   else if (st.step === 'area') { st.area = t; afterArea(); }
   else if (st.step === 'lm') { st.lm = UNSURE.test(t) ? '' : t; toEvidence(); }
-  else if (st.step === 'cat') startReport(t);
+}
+function grabLandmark(t) {
+  const m = t.match(LM);
+  if (m) st.lm = (m[1] || m[2] || '').replace(/^(mere|meri|mera|my|the)\s+/i, '').trim();
+}
+function recentChips() {
+  clearPanel();
+  $('panel').append(chips(db.slice(0, 5).map(x => [(x.title || x.demo_id) + ' · ' + x.demo_id.slice(-4), x.demo_id.slice(-4)]), statusFlow));
 }
 
 // ---------- filing a complaint ----------
 function startReport(t) {
   const found = CATS.filter(c => KW[c].test(t));
-  st = fresh(); st.desc = t;
-  const m = t.match(LM);
-  if (m) st.lm = (m[1] || m[2] || '').replace(/^(mere|meri|mera|my|the)\s+/i, '').trim();
+  const keepPhoto = st.photo;
+  st = fresh(); st.photo = keepPhoto; st.desc = t; grabLandmark(t);
   if (found.length === 1) { st.cat = found[0]; afterCat(); return; }
   st.step = 'cat';
   say(found.length ? T('which') : T('pick'));
@@ -120,16 +159,35 @@ function afterArea() {
   clearPanel();
   $('panel').append(chips([[T('unsure'), '']], () => { add(T('unsure'), 'me'); st.lm = ''; clearPanel(); toEvidence(); }));
 }
-function toEvidence() {
-  clearPanel(); st.step = 'ev'; say(T('evQ')); drawEvidence();
+// photo attached before any description: the user picks the category, then describes it
+function readPhoto(f, cb) {
+  const r = new FileReader();
+  r.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 480 / im.width), c = document.createElement('canvas');
+      c.width = im.width * k; c.height = im.height * k;
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      cb(c.toDataURL('image/jpeg', 0.6));
+    };
+    im.src = r.result;
+  };
+  r.readAsDataURL(f);
 }
+function onPhoto(url) {
+  if (st.step === 'ev') { st.photo = url; drawEvidence(); return; }
+  if (st.step === 'review') { st.photo = url; toReview(); return; }
+  st = fresh(); st.photo = url; st.step = 'cat';
+  const m = add('', 'me'); const i = h('img'); i.src = url; i.alt = 'Attached photo'; m.append(i);
+  say(T('photoQ')); clearPanel();
+  $('panel').append(chips(CATS.map(c => [catName(c), c]), c => { st.cat = c; add(catName(c), 'me'); clearPanel(); st.step = 'desc'; say(T('askDesc2')); }));
+}
+function toEvidence() { clearPanel(); st.step = 'ev'; say(T('evQ')); drawEvidence(); }
+function rm(fn) { const b = h('button', T('remove'), 'btn alt'); b.onclick = fn; return b; }
 function drawEvidence() {
   const p = $('panel'); p.innerHTML = '';
-  const card = h('div', null, 'card');
-  const row = h('div', null, 'chips');
-  const file = h('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
-  file.onchange = () => { if (file.files[0]) { st.photo = URL.createObjectURL(file.files[0]); drawEvidence(); } };
-  const bp = h('button', T('photo')); bp.onclick = () => file.click();
+  const card = h('div', null, 'card'), row = h('div', null, 'chips');
+  const bp = h('button', T('photo')); bp.onclick = () => $('pic').click();
   const bl = h('button', T('loc'));
   bl.onclick = () => {
     if (!navigator.geolocation) return;
@@ -137,71 +195,97 @@ function drawEvidence() {
       pos => { st.loc = pos.coords.latitude.toFixed(4) + ', ' + pos.coords.longitude.toFixed(4); drawEvidence(); },
       () => add('Location permission was not given. You can type the landmark instead.', 'bot'));
   };
-  const bn = h('button', T('note'));
-  bn.onclick = () => listen(text => { st.note = text; drawEvidence(); });
-  row.append(bp, bl, bn, file);
-  card.append(row);
+  const bn = h('button', T('note')); bn.onclick = () => listen(text => { st.note = text; $('box').value = ''; drawEvidence(); });
+  row.append(bp, bl, bn); card.append(row);
   if (st.photo) { const i = h('img'); i.src = st.photo; i.className = 'thumb'; i.alt = 'Attached photo'; card.append(i, rm(() => { st.photo = null; drawEvidence(); })); }
-  if (st.loc) { card.append(h('p', T('loc') + ': ' + st.loc), rm(() => { st.loc = ''; drawEvidence(); })); }
-  if (st.note) { card.append(h('p', T('note') + ': ' + st.note), rm(() => { st.note = ''; drawEvidence(); })); }
+  if (st.loc) card.append(h('p', T('loc') + ': ' + st.loc), rm(() => { st.loc = ''; drawEvidence(); }));
+  if (st.note) card.append(h('p', T('note') + ': ' + st.note), rm(() => { st.note = ''; drawEvidence(); }));
   const go = h('button', T('rev'), 'btn'); go.onclick = toReview;
   card.append(go); p.append(card);
+  $('stage').scrollTop = $('stage').scrollHeight;
 }
-function rm(fn) { const b = h('button', T('remove'), 'btn alt'); b.onclick = fn; return b; }
-const evList = () => [st.photo && 'photo', st.loc && 'location: ' + st.loc, st.note && 'voice note'].filter(Boolean);
-
+const evList = () => [st.photo && 'photo', st.loc && 'location: ' + st.loc, st.note && 'voice note: ' + st.note].filter(Boolean);
+function makeTitle(r) {
+  const base = /pothole|गड्ढा|खड्डा|ಗುಂಡಿ/i.test(r.desc) ? 'Pothole' : CAT_TITLE[r.cat];
+  return base + ' near ' + (r.lm || r.area || 'my home');
+}
 function toReview() {
   st.step = 'review'; say(T('review'));
+  if (!st.title) st.title = makeTitle(st);
   const p = $('panel'); p.innerHTML = '';
   const c = h('div', null, 'card');
+  const field = (label, key, tag) => { const l = h('label', label), i = h(tag || 'input'); i.value = st[key] || ''; i.oninput = () => { st[key] = i.value; }; l.append(i); return l; };
   const sel = h('select'); CATS.forEach(k => { const o = h('option', catName(k)); o.value = k; if (k === st.cat) o.selected = true; sel.append(o); });
   sel.onchange = () => { st.cat = sel.value; };
-  const field = (label, key, tag) => {
-    const l = h('label', label), i = h(tag || 'input'); i.value = st[key] || '';
-    i.oninput = () => { st[key] = i.value; }; l.append(i); return l;
-  };
   const lc = h('label', T('cat')); lc.append(sel);
-  c.append(lc, field(T('desc'), 'desc', 'textarea'), field(T('area'), 'area'), field(T('lm'), 'lm'));
-  c.append(h('p', T('lang') + ': ' + LANGS[lang].label, 'mut'), h('p', T('ev') + ': ' + (evList().join(', ') || T('none')), 'mut'));
-  c.append(h('div', T('demo'), 'demo'));
+  c.append(field(T('title'), 'title'), lc, field(T('desc'), 'desc', 'textarea'), field(T('area'), 'area'), field(T('lm'), 'lm'));
+  if (st.photo) { const i = h('img'); i.src = st.photo; i.className = 'thumb'; i.alt = 'Attached photo'; c.append(i); }
+  c.append(h('p', T('lang') + ': ' + LANGS[lang].label, 'mut'), h('p', T('ev') + ': ' + (evList().join(', ') || T('none')), 'mut'), h('div', T('demo'), 'demo'));
   const ok = h('button', navigator.onLine ? T('confirm') : T('draft'), 'btn ok'); ok.onclick = confirmSave;
   c.append(ok); p.append(c);
+  $('stage').scrollTop = $('stage').scrollHeight;
 }
 function confirmSave() {
   const offline = !navigator.onLine;
-  const rec_ = {
-    demo_id: st.draftId || newId(), category: st.cat, description: st.desc, area: st.area, landmark: st.lm,
-    language: lang, evidence_attached: evList(), timestamp: new Date().toISOString(),
+  const r = {
+    demo_id: st.draftId || newId(), title: st.title || makeTitle(st), category: st.cat, description: st.desc, area: st.area, landmark: st.lm,
+    language: lang, evidence_attached: evList(), photo: st.photo || '', timestamp: new Date().toISOString(),
     status: offline ? 'Draft' : 'Registered', resolution_feedback: ''
   };
-  const i = db.findIndex(r => r.demo_id === rec_.demo_id);
-  if (i >= 0) db[i] = rec_; else db.unshift(rec_);
-  persist();
+  const i = db.findIndex(x => x.demo_id === r.demo_id);
+  if (i >= 0) db[i] = r; else db.unshift(r);
   clearPanel(); st = fresh();
-  const shortId = rec_.demo_id.slice(-4);
-  if (offline) { say(T('offb')); }
-  else {
-    say(fmt(T('done'), { id: shortId }));
-    const c = h('div', null, 'card');
-    c.append(h('b', rec_.demo_id), h('p', 'Recorded in CivicVoice demo', 'mut'), h('div', T('demo'), 'demo'));
-    $('panel').append(c);
-  }
-  drawSaved();
+  if (offline) { persist(); say(T('offb')); drawSaved(); return; }
+  notify(r, r.title + ' · ' + r.demo_id);
+  say(fmt(T('done'), { id: r.demo_id.slice(-4) }));
+  const c = h('div', null, 'card');
+  c.append(h('b', r.title), h('div', r.demo_id, 'idline'), stepper(r.status), h('div', T('demo'), 'demo'));
+  const o = h('button', T('open'), 'btn'); o.onclick = () => openDetail(r.demo_id, 'home');
+  c.append(o); $('panel').append(c);
+  $('stage').scrollTop = $('stage').scrollHeight;
+}
+
+// ---------- notifications ----------
+function notify(r, text) {
+  notes.unshift({ id: r.demo_id, text, ts: new Date().toISOString(), read: false });
+  persist(); drawBell(); drawBanner();
+  try { if (window.Notification && Notification.permission === 'granted') new Notification('Civic Voice', { body: text }); } catch (e) { /* not supported */ }
+}
+function drawBell() { $('dot').hidden = !notes.some(n => !n.read); }
+function drawBanner() {
+  const b = $('banner'); b.innerHTML = '';
+  const n = notes.find(x => !x.read);
+  if (!n) return;
+  const c = h('button', '🔔 ' + n.text, 'card'); c.style.width = '100%'; c.style.textAlign = 'left';
+  c.onclick = () => { n.read = true; persist(); drawBell(); drawBanner(); openDetail(n.id, 'home'); };
+  b.append(c);
+}
+function drawNotes() {
+  const l = $('nlist'); l.innerHTML = '';
+  if (!notes.length) l.append(h('p', T('empty'), 'mut'));
+  notes.forEach(n => {
+    const c = h('button', n.text + '\n' + new Date(n.ts).toLocaleString(), 'card');
+    c.style.width = '100%'; c.style.textAlign = 'left'; c.style.whiteSpace = 'pre-line';
+    c.onclick = () => { n.read = true; persist(); drawBell(); openDetail(n.id, 'notes'); };
+    l.append(c);
+  });
 }
 
 // ---------- status lookup and resolution proof ----------
+function statusText(r) {
+  if (r.status === 'Registered' || r.status === 'Under Review') return T('rvw');
+  if (r.status === 'Draft') return T('offb');
+  return fmt(T('st'), { id: r.demo_id.slice(-4), s: r.status });
+}
 function statusFlow(id) {
   pendingRes = null; clearPanel();
   const r = db.find(x => x.demo_id.endsWith(id));
-  if (!r) {
-    say(fmt(T('nf'), { id }));
-    $('panel').append(chips(db.slice(0, 5).map(x => [x.demo_id + ' · ' + catName(x.category), x.demo_id.slice(-4)]), statusFlow));
-    return;
-  }
-  say(fmt(T('st'), { id, s: r.status === 'Draft' ? T('offb') : r.status }));
+  if (!r) { say(fmt(T('nf'), { id })); recentChips(); return; }
+  say(statusText(r));
+  const c = h('div', null, 'card'); c.append(h('b', r.title || r.demo_id), h('div', r.demo_id, 'idline'), stepper(r.status));
+  $('panel').append(c);
   if (r.status === 'Resolved') {
-    pendingRes = r;
-    say(fmt(T('rq'), { c: catName(r.category) }));
+    pendingRes = r; say(fmt(T('rq'), { c: catName(r.category) }));
     $('panel').append(chips([[T('fixed'), 'y'], [T('still'), 'n']], v => { add(v === 'y' ? T('fixed') : T('still'), 'me'); finishResolution(v === 'y', ''); }));
   }
 }
@@ -214,33 +298,66 @@ function finishResolution(fixed, text) {
   const r = pendingRes; pendingRes = null; clearPanel();
   if (!r) return;
   if (fixed) { r.resolution_feedback = 'Citizen confirmed fixed'; say(T('thx')); }
-  else { r.status = 'Reopened'; r.resolution_feedback = 'Citizen says still an issue' + (text ? ': ' + text : ''); say(T('reo')); }
+  else { r.status = 'Reopened'; r.resolution_feedback = 'Citizen says still an issue' + (text ? ': ' + text : ''); say(T('reo')); notify(r, r.title + ' · Reopened'); }
   persist(); drawSaved();
+}
+
+// ---------- status stepper, formal text, detail ----------
+function stepper(status) {
+  const w = h('div', null, 'stepper'), idx = status === 'Reopened' ? 1 : STEPS.indexOf(status);
+  STEPS.forEach((s, i) => { const d = h('div', null, 'step' + (i < idx ? ' done' : i === idx ? ' now' : '')); d.append(h('i'), h('span', s)); w.append(d); });
+  if (status === 'Reopened') w.append(h('span', 'Reopened', 'badge warn'));
+  return w;
+}
+function formalText(r) {
+  const where = r.landmark || r.area || 'the reported location';
+  return ['Subject: Complaint regarding ' + CAT_EN[r.category] + ' near ' + where, '', 'To the Concerned Officer,', '',
+    'I would like to report the following civic issue and request that it be inspected and resolved at the earliest.', '',
+    'Category: ' + CAT_EN[r.category], 'Description: ' + r.description, 'Area: ' + (r.area || 'Not stated'), 'Landmark: ' + (r.landmark || 'Not stated'),
+    'Evidence: ' + (r.evidence_attached.join(', ') || 'None'), 'Date: ' + new Date(r.timestamp).toLocaleDateString(), 'Reference ID: ' + r.demo_id, '',
+    'Note: Generated by the Civic Voice demo. This has not been submitted to any authority.'].join('\n');
+}
+function openDetail(id, from) {
+  const r = db.find(x => x.demo_id === id); if (!r) return;
+  backTo = from || 'saved';
+  const d = $('detail'); d.innerHTML = '';
+  const back = h('button', T('back'), 'btn alt'); back.onclick = () => showView(backTo);
+  d.append(back, h('h2', r.title || r.demo_id), h('div', T('cid') + ': ' + r.demo_id, 'idline'), stepper(r.status));
+  const c = h('div', null, 'card');
+  c.append(h('p', catName(r.category) + ' · ' + (r.area || '-') + (r.landmark ? ' (' + r.landmark + ')' : '')), h('p', r.description, 'mut'));
+  if (r.photo) { const i = h('img'); i.src = r.photo; i.className = 'thumb'; i.alt = 'Attached photo'; c.append(i); }
+  if (r.evidence_attached.length) c.append(h('p', T('ev') + ': ' + r.evidence_attached.join(', '), 'mut'));
+  if (r.resolution_feedback) c.append(h('p', r.resolution_feedback, 'mut'));
+  d.append(c, h('b', T('formal')));
+  const pre = h('pre', formalText(r), 'formal'); d.append(pre);
+  const cp = h('button', T('copy'), 'btn'); cp.onclick = () => { try { navigator.clipboard.writeText(pre.textContent); } catch (e) { /* ignore */ } };
+  d.append(cp, h('div', 'Demo only', 'demo'));
+  showView('detail');
 }
 
 // ---------- saved complaints ----------
 function drawSaved() {
   const sum = $('sum'); sum.innerHTML = '';
   [['Total', db.length], ['Reopened', db.filter(r => r.status === 'Reopened').length], ['Resolved', db.filter(r => r.status === 'Resolved').length]]
-    .forEach(([a, b]) => { const d = h('div', null, 'stat'); d.append(h('b', b), h('span', a)); sum.append(d); });
+    .forEach(([a, b]) => { const d = h('div', null, 'stat'); d.append(h('b', b), h('span', a, 'mut')); sum.append(d); });
   const list = $('list'); list.innerHTML = '';
   if (!db.length) { list.append(h('p', T('empty'), 'mut')); return; }
   db.forEach(r => {
     const c = h('div', null, 'card');
     const top = h('div', null, 'hd');
-    top.append(h('b', r.demo_id), h('span', r.status === 'Draft' ? T('offb') : r.status, 'badge ' + (r.status === 'Resolved' ? 'ok' : r.status === 'Draft' || r.status === 'Reopened' ? 'warn' : '')));
-    c.append(top, h('p', catName(r.category) + ' · ' + (r.area || '-') + (r.landmark ? ' (' + r.landmark + ')' : '')), h('p', r.description, 'mut'));
-    if (r.evidence_attached.length) c.append(h('p', T('ev') + ': ' + r.evidence_attached.join(', '), 'mut'));
-    if (r.resolution_feedback) c.append(h('p', r.resolution_feedback, 'mut'));
-    c.append(h('div', 'Demo only', 'demo'));
+    top.append(h('b', r.title || r.demo_id), h('span', r.status === 'Draft' ? T('offb') : r.status, 'badge ' + (r.status === 'Resolved' ? 'ok' : r.status === 'Draft' || r.status === 'Reopened' ? 'warn' : '')));
+    c.append(top, h('div', r.demo_id, 'idline'), h('p', catName(r.category) + ' · ' + (r.area || '-'), 'mut'), h('div', 'Demo only', 'demo'));
+    const row = h('div', null, 'chips');
+    const o = h('button', T('open')); o.onclick = () => openDetail(r.demo_id, 'saved'); row.append(o);
     if (r.status === 'Draft') {
-      const b = h('button', T('rev'), 'btn');
-      b.onclick = () => { st = { ...fresh(), step: 'review', cat: r.category, desc: r.description, area: r.area, lm: r.landmark, draftId: r.demo_id }; showTab('home'); toReview(); };
-      c.append(b);
+      const b = h('button', T('rev'));
+      b.onclick = () => { st = { ...fresh(), step: 'review', cat: r.category, title: r.title, desc: r.description, area: r.area, lm: r.landmark, photo: r.photo || null, draftId: r.demo_id }; showView('home'); toReview(); };
+      row.append(b); c.append(row);
     } else {
+      c.append(row);
       const l = h('label', 'Demo controls', 'mut'), s = h('select');
-      STATUSES.forEach(x => { const o = h('option', x); o.value = x; if (x === r.status) o.selected = true; s.append(o); });
-      s.onchange = () => { r.status = s.value; persist(); drawSaved(); };
+      STATUSES.forEach(x => { const op = h('option', x); op.value = x; if (x === r.status) op.selected = true; s.append(op); });
+      s.onchange = () => { r.status = s.value; notify(r, r.title + ' · ' + r.status); drawSaved(); };
       l.append(s); c.append(l);
     }
     list.append(c);
@@ -248,46 +365,42 @@ function drawSaved() {
 }
 
 // ---------- shell ----------
-function showTab(t) {
-  $('home').hidden = t !== 'home'; $('saved').hidden = t !== 'saved';
-  $('tabH').classList.toggle('on', t === 'home'); $('tabS').classList.toggle('on', t === 'saved');
-  if (t === 'saved') drawSaved();
+function drawToggles() {
+  $('bRead').textContent = speak ? '🔊' : '🔇'; $('bRead').setAttribute('aria-pressed', String(speak));
+  $('bElder').setAttribute('aria-pressed', String(document.body.classList.contains('elder')));
 }
 function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-k]').forEach(e => { e.textContent = T(e.dataset.k); });
   document.querySelectorAll('[data-p]').forEach(e => { e.placeholder = T(e.dataset.p); });
+  setHint(T('tip'));
   const pills = $('pills'); pills.innerHTML = '';
   Object.keys(LANGS).forEach(k => {
     const b = h('button', LANGS[k].label); b.setAttribute('aria-pressed', String(k === lang));
-    b.onclick = () => { lang = k; try { localStorage.setItem('cv_lang', k); } catch (e) { /* ignore */ } applyLang(); drawSaved(); say(T('askDesc')); };
+    b.onclick = () => { lang = k; noVoiceShown = false; try { localStorage.setItem('cv_lang', k); } catch (e) { /* ignore */ } applyLang(); drawSaved(); say(T('askDesc')); };
     pills.append(b);
   });
 }
 function updateNet() {
-  const n = $('net');
-  n.hidden = navigator.onLine;
-  n.textContent = T('off');
-  if (navigator.onLine && db.some(r => r.status === 'Draft')) { say(T('rev')); }
-}
-function send() {
-  const t = $('box').value.trim();
-  if (t) { $('box').value = ''; add(t, 'me'); handle(t); }
+  const n = $('net'); n.hidden = navigator.onLine; n.textContent = T('off');
+  if (navigator.onLine && db.some(r => r.status === 'Draft')) say(T('rev'));
 }
 function init() {
   load(); applyLang();
   $('mic').onclick = () => listen(heardMain);
-  $('typebtn').onclick = () => { showType(); $('box').focus(); };
-  $('rep').onclick = () => { if (lastQ) { const v = speak; speak = true; say(lastQ); speak = v; } };
+  $('cam').onclick = () => $('pic').click();
+  $('pic').onchange = e => { const f = e.target.files[0]; if (f) readPhoto(f, onPhoto); e.target.value = ''; };
+  $('bRep').onclick = () => { if (lastQ) { const v = speak; speak = true; talk(lastQ); speak = v; } };
+  $('bRead').onclick = () => { speak = !speak; if (!speak) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } } drawToggles(); };
+  $('bElder').onclick = () => { document.body.classList.toggle('elder'); if (document.body.classList.contains('elder')) speak = true; drawToggles(); };
+  $('bBell').onclick = () => showView('notes');
+  $('allow').onclick = () => { try { Notification.requestPermission(); } catch (e) { /* not supported */ } };
   $('send').onclick = send;
   $('box').onkeydown = e => { if (e.key === 'Enter') send(); };
-  $('el').onchange = e => { document.body.classList.toggle('elder', e.target.checked); if (e.target.checked) { $('rd').checked = true; speak = true; } };
-  $('rd').onchange = e => { speak = e.target.checked; };
-  $('sp').onchange = e => { rate = parseFloat(e.target.value); };
-  $('tabH').onclick = () => showTab('home');
-  $('tabS').onclick = () => showTab('saved');
-  window.addEventListener('online', updateNet);
-  window.addEventListener('offline', updateNet);
-  updateNet(); drawSaved(); say(T('askDesc'));
+  $('box').oninput = () => { clearTimeout(autoT); setHint(T('tip')); };
+  $('tabH').onclick = () => showView('home'); $('tabS').onclick = () => showView('saved');
+  window.addEventListener('online', updateNet); window.addEventListener('offline', updateNet);
+  try { speechSynthesis.onvoiceschanged = () => {}; } catch (e) { /* ignore */ }
+  drawToggles(); drawBell(); drawBanner(); updateNet(); drawSaved(); say(T('askDesc'));
 }
 init();
