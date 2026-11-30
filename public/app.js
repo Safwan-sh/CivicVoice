@@ -29,6 +29,7 @@ function newId() {
 function showView(v) {
   view = v;
   ['home', 'saved', 'notes', 'detail'].forEach(x => { $(x).hidden = x !== v; });
+  $('composer').hidden = v !== 'home';
   $('tabH').classList.toggle('on', v === 'home'); $('tabS').classList.toggle('on', v === 'saved');
   if (v === 'saved') drawSaved();
   if (v === 'notes') drawNotes();
@@ -146,7 +147,9 @@ function startReport(t) {
   st.step = 'cat';
   say(found.length ? T('which') : T('pick'));
   clearPanel();
-  $('panel').append(chips((found.length ? found : CATS).map(c => [catName(c), c]), c => { st.cat = c; add(catName(c), 'me'); clearPanel(); afterCat(); }));
+  const choices = chips((found.length ? found : CATS).map(c => [catName(c), c]), c => { st.cat = c; add(catName(c), 'me'); clearPanel(); afterCat(); });
+  choices.classList.add('category-panel');
+  $('panel').append(choices);
 }
 function afterCat() {
   say(fmt(T('noted'), { c: catName(st.cat) }));
@@ -179,7 +182,9 @@ function onPhoto(url) {
   st = fresh(); st.photo = url; st.step = 'cat';
   const m = add('', 'me'); const i = h('img'); i.src = url; i.alt = 'Attached photo'; m.append(i);
   say(T('photoQ')); clearPanel();
-  $('panel').append(chips(CATS.map(c => [catName(c), c]), c => { st.cat = c; add(catName(c), 'me'); clearPanel(); st.step = 'desc'; say(T('askDesc2')); }));
+  const choices = chips(CATS.map(c => [catName(c), c]), c => { st.cat = c; add(catName(c), 'me'); clearPanel(); st.step = 'desc'; say(T('askDesc2')); });
+  choices.classList.add('category-panel');
+  $('panel').append(choices);
 }
 function toEvidence() { clearPanel(); st.step = 'ev'; say(T('evQ')); drawEvidence(); }
 function rm(fn) { const b = h('button', T('remove'), 'btn alt'); b.onclick = fn; return b; }
@@ -374,6 +379,7 @@ function applyLang() {
   document.querySelectorAll('[data-k]').forEach(e => { e.textContent = T(e.dataset.k); });
   document.querySelectorAll('[data-p]').forEach(e => { e.placeholder = T(e.dataset.p); });
   setHint(T('tip'));
+  $('send').setAttribute('aria-label', T('send'));
   const pills = $('pills'); pills.innerHTML = '';
   Object.keys(LANGS).forEach(k => {
     const b = h('button', LANGS[k].label); b.setAttribute('aria-pressed', String(k === lang));
@@ -395,7 +401,8 @@ function init() {
   $('bElder').onclick = () => { document.body.classList.toggle('elder'); if (document.body.classList.contains('elder')) speak = true; drawToggles(); };
   $('bFolder').onclick = () => showView('saved');
   $('allow').onclick = () => { try { Notification.requestPermission(); } catch (e) { /* not supported */ } };
-  $('box').onkeydown = e => { if (e.key === 'Enter') send(); };
+  $('box').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); send(); } };
+  $('send').onclick = send;
   $('box').oninput = () => { clearTimeout(autoT); setHint(T('tip')); };
   $('tabH').onclick = () => showView('home'); $('tabS').onclick = () => showView('saved');
   $('toolStatus').onclick = () => { showView('home'); say(T('askId')); recentChips(); $('box').focus(); };
