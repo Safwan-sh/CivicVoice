@@ -118,3 +118,49 @@ Object.assign(S.kn, {
 const STEPS = ['Registered', 'Under Review', 'Assigned', 'Work in Progress', 'Resolved'];
 const CAT_EN = { road: 'Road damage / potholes', garbage: 'Garbage accumulation', water: 'Water-supply issue', light: 'Streetlight not working', drain: 'Drainage / sewage issue' };
 const CAT_TITLE = { road: 'Road damage', garbage: 'Garbage', water: 'Water supply issue', light: 'Streetlight not working', drain: 'Drainage issue' };
+// Upgrade 2: Opt-in in-browser Whisper (Transformers.js) strings
+const WHISPER_LANG = { en: 'english', hi: 'hindi', mr: 'marathi', kn: 'kannada' };
+Object.assign(S.en, {
+  aiOff: 'Offline AI Mic: OFF',
+  aiOn: 'Offline AI Mic: ON',
+  aiHint: 'Optional ~40 MB on-device Whisper',
+  aiLoading: 'Loading Whisper model ({p}%)…',
+  aiReady: 'Whisper ready · works offline',
+  aiRec: 'Recording for Whisper… tap to finish',
+  aiTrans: 'Transcribing locally on device…',
+  aiFail: 'Offline AI Mic could not load right now. Using standard mic or typing instead.',
+  aiNeedNet: 'Connect once to download the ~40 MB Whisper model; after that it works offline.'
+});
+Object.assign(S.hi, {
+  aiOff: 'ऑफ़लाइन AI माइक: बंद',
+  aiOn: 'ऑफ़लाइन AI माइक: चालू',
+  aiHint: 'वैकल्पिक ~40 MB ऑन-डिवाइस Whisper',
+  aiLoading: 'Whisper मॉडल लोड हो रहा है ({p}%)…',
+  aiReady: 'Whisper तैयार · ऑफ़लाइन काम करता है',
+  aiRec: 'Whisper के लिए रिकॉर्ड हो रहा है… रोकने के लिए दबाएँ',
+  aiTrans: 'फ़ोन पर ही आवाज़ को टेक्स्ट में बदल रहे हैं…',
+  aiFail: 'ऑफ़लाइन AI माइक अभी लोड नहीं हो सका। सामान्य माइक या टाइपिंग का उपयोग करें।',
+  aiNeedNet: 'मॉडल (~40 MB) एक बार डाउनलोड करने के लिए इंटरनेट जोड़ें; उसके बाद यह ऑफ़लाइन चलेगा।'
+});
+Object.assign(S.mr, {
+  aiOff: 'ऑफलाइन AI माइक: बंद',
+  aiOn: 'ऑफलाइन AI माइक: चालू',
+  aiHint: 'पर्यायी ~40 MB ऑन-डिव्हाइस Whisper',
+  aiLoading: 'Whisper मॉडेल लोड होत आहे ({p}%)…',
+  aiReady: 'Whisper तयार · ऑफलाइन चालते',
+  aiRec: 'Whisper साठी रेकॉर्ड होत आहे… थांबवण्यासाठी दाबा',
+  aiTrans: 'डिव्हाइसवरच आवाज मजकुरात बदलत आहे…',
+  aiFail: 'ऑफलाइन AI माइक सध्या लोड होऊ शकला नाही. नेहमीचा माइक किंवा टायपिंग वापरा.',
+  aiNeedNet: 'मॉडेल (~40 MB) एकदा डाउनलोड करण्यासाठी इंटरनेट जोडा; त्यानंतर ते ऑफलाइन चालेल.'
+});
+Object.assign(S.kn, {
+  aiOff: 'ಆಫ್‌ಲೈನ್ AI ಮೈಕ್: ಆಫ್',
+  aiOn: 'ಆಫ್‌ಲೈನ್ AI ಮೈಕ್: ಆನ್',
+  aiHint: 'ಐಚ್ಛಿಕ ~40 MB ಸಾಧನದಲ್ಲೇ Whisper',
+  aiLoading: 'Whisper ಮಾದರಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ ({p}%)…',
+  aiReady: 'Whisper ಸಿದ್ಧವಾಗಿದೆ · ಆಫ್‌ಲೈನ್ ಕೆಲಸ ಮಾಡುತ್ತದೆ',
+  aiRec: 'Whisper ಗಾಗಿ ರೆಕಾರ್ಡ್ ಆಗುತ್ತಿದೆ… ನಿಲ್ಲಿಸಲು ಒತ್ತಿ',
+  aiTrans: 'ಸಾಧನದಲ್ಲೇ ಧ್ವನಿಯನ್ನು ಪಠ್ಯಕ್ಕೆ ಬದಲಾಯಿಸಲಾಗುತ್ತಿದೆ…',
+  aiFail: 'ಆಫ್‌ಲೈನ್ AI ಮೈಕ್ ಈಗ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಸಾಮಾನ್ಯ ಮೈಕ್ ಅಥವಾ ಟೈಪಿಂಗ್ ಬಳಸಿ.',
+  aiNeedNet: 'ಮಾದರಿಯನ್ನು (~40 MB) ಒಮ್ಮೆ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕಿಸಿ; ನಂತರ ಆಫ್‌ಲೈನ್ ಕೆಲಸ ಮಾಡುತ್ತದೆ.'
+});

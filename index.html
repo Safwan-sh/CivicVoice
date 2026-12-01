@@ -29,7 +29,14 @@
     <div id="banner"></div>
     <section class="hero">
       <h1>Speak now.<br>Report easily.</h1>
-      <button id="mic" class="micpill"><span aria-hidden="true">🎙</span> <span id="micl" data-k="tap">Tap and Speak to Report</span></button>
+      <button id="mic" class="micpill"><span aria-hidden="true">🎙</span> <span id="micl" data-k="tap">Tap &amp; Speak to Report</span></button>
+      <div class="ai-bar">
+        <button id="bAiMic" class="ai-toggle" type="button" aria-pressed="false">
+          <span aria-hidden="true">🧠</span>
+          <span id="aiLabel" data-k="aiOff">Offline AI Mic: OFF</span>
+        </button>
+        <span id="aiStat" class="ai-stat" data-k="aiHint">Optional ~40 MB on-device Whisper</span>
+      </div>
       <p id="hint" class="hint">Press Enter to send your issue · Demo only, saved on this device.</p>
     </section>
     <div id="log" class="log" aria-live="polite"></div>

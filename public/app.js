@@ -5,6 +5,7 @@ const fresh = () => ({ step: 'idle', cat: null, title: '', desc: '', area: '', l
 
 let lang = 'en', db = [], notes = [], speak = true, rec = null, listening = false, silenceT = null, autoT = null;
 let lastQ = '', pendingRes = null, st = fresh(), noVoiceShown = false, view = 'home', backTo = 'home';
+let aiMic = false, whisperPipe = null, whisperBusy = false, mediaRec = null, recStream = null, recTimer = null;
 
 const T = k => S[lang][k];
 const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
@@ -15,6 +16,7 @@ function load() {
   try { db = JSON.parse(localStorage.getItem('cv_demo') || '[]'); } catch (e) { db = []; }
   try { notes = JSON.parse(localStorage.getItem('cv_notes') || '[]'); } catch (e) { notes = []; }
   try { lang = localStorage.getItem('cv_lang') || 'en'; } catch (e) { /* storage blocked */ }
+  try { aiMic = localStorage.getItem('jm_ai_mic') === '1'; } catch (e) { /* storage blocked */ }
 }
 function persist() {
   try { localStorage.setItem('cv_demo', JSON.stringify(db)); localStorage.setItem('cv_notes', JSON.stringify(notes)); } catch (e) { /* too large or blocked */ }
@@ -70,11 +72,133 @@ function chips(items, onPick) {
 }
 function setHint(t) { $('hint').textContent = t; }
 
+// ---------- Upgrade 2: In-browser Whisper (Transformers.js) ----------
+function setAiStatus(txt) {
+  const el = $('aiStat');
+  if (el) el.textContent = txt;
+}
+function drawAiToggle() {
+  const b = $('bAiMic'), lbl = $('aiLabel');
+  if (!b || !lbl) return;
+  b.setAttribute('aria-pressed', String(aiMic));
+  lbl.textContent = aiMic ? T('aiOn') : T('aiOff');
+  if (!aiMic) setAiStatus(T('aiHint'));
+  else if (whisperPipe) setAiStatus(T('aiReady'));
+  else setAiStatus(T('aiHint'));
+}
+async function ensureWhisper() {
+  if (whisperPipe) return whisperPipe;
+  if (whisperBusy) return null;
+  whisperBusy = true;
+  try {
+    setAiStatus(fmt(T('aiLoading'), { p: 5 }));
+    const mod = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.1');
+    if (mod.env) {
+      mod.env.allowLocalModels = false;
+      mod.env.useBrowserCache = true;
+    }
+    const device = (typeof navigator !== 'undefined' && navigator.gpu) ? 'webgpu' : 'wasm';
+    whisperPipe = await mod.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
+      device,
+      dtype: device === 'webgpu' ? 'fp32' : 'q8',
+      progress_callback: info => {
+        if (info && typeof info.progress === 'number') {
+          setAiStatus(fmt(T('aiLoading'), { p: Math.max(5, Math.min(99, Math.round(info.progress))) }));
+        }
+      }
+    });
+    setAiStatus(T('aiReady'));
+    return whisperPipe;
+  } catch (err) {
+    aiMic = false;
+    try { localStorage.setItem('jm_ai_mic', '0'); } catch (e) { /* ignore */ }
+    drawAiToggle();
+    add(navigator.onLine ? T('aiFail') : T('aiNeedNet'), 'bot');
+    return null;
+  } finally {
+    whisperBusy = false;
+  }
+}
+async function blobTo16kMono(blob) {
+  const arr = await blob.arrayBuffer();
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new Ctx();
+  const decoded = await ctx.decodeAudioData(arr);
+  try { await ctx.close(); } catch (e) { /* ignore */ }
+  const targetRate = 16000;
+  const length = Math.max(1, Math.ceil(decoded.duration * targetRate));
+  const offline = new OfflineAudioContext(1, length, targetRate);
+  const src = offline.createBufferSource();
+  src.buffer = decoded;
+  src.connect(offline.destination);
+  src.start(0);
+  const rendered = await offline.startRendering();
+  return rendered.getChannelData(0);
+}
+async function listenWhisper(onFinal) {
+  if (listening && mediaRec) {
+    try { mediaRec.stop(); } catch (e) { /* ignore */ }
+    return;
+  }
+  const pipe = await ensureWhisper();
+  if (!pipe) {
+    listenNative(onFinal);
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    add(T('aiFail'), 'bot');
+    return;
+  }
+  try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  clearTimeout(autoT);
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    add(T('silence'), 'bot');
+    return;
+  }
+  const chunks = [];
+  mediaRec = new MediaRecorder(recStream);
+  mediaRec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+  mediaRec.onstart = () => {
+    listening = true;
+    $('mic').classList.add('on');
+    $('micl').textContent = T('aiRec');
+    recTimer = setTimeout(() => { if (listening && mediaRec) mediaRec.stop(); }, 30000);
+  };
+  mediaRec.onstop = async () => {
+    listening = false;
+    clearTimeout(recTimer);
+    $('mic').classList.remove('on');
+    $('micl').textContent = T('tap');
+    if (recStream) { recStream.getTracks().forEach(tr => tr.stop()); recStream = null; }
+    if (!chunks.length) { say(T('silence')); return; }
+    setAiStatus(T('aiTrans'));
+    try {
+      const pcm = await blobTo16kMono(new Blob(chunks, { type: mediaRec.mimeType || 'audio/webm' }));
+      const out = await pipe(pcm, { language: WHISPER_LANG[lang] || 'english', task: 'transcribe' });
+      const text = (out && out.text ? out.text : '').trim();
+      setAiStatus(T('aiReady'));
+      if (!text) { say(T('silence')); return; }
+      $('box').value = text;
+      onFinal(text, 1.0);
+    } catch (e) {
+      setAiStatus(T('aiReady'));
+      say(T('silence'));
+    }
+  };
+  mediaRec.start();
+}
+
 // ---------- voice input ----------
 function listen(onFinal) {
+  if (aiMic) { listenWhisper(onFinal); return; }
+  listenNative(onFinal);
+}
+function listenNative(onFinal) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (listening) { rec.stop(); return; }
-  if (!SR) { add('Voice input needs Chrome or Edge. Please type below.', 'bot'); return; }
+  if (!SR) { add('Voice input needs Chrome or Edge (or enable Offline AI Mic). Please type below.', 'bot'); return; }
   if (!navigator.onLine) { add(T('off'), 'bot'); return; }
   try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
   clearTimeout(autoT);
@@ -380,6 +504,7 @@ function applyLang() {
   document.querySelectorAll('[data-p]').forEach(e => { e.placeholder = T(e.dataset.p); });
   setHint(T('tip'));
   $('send').setAttribute('aria-label', T('send'));
+  drawAiToggle();
   const pills = $('pills'); pills.innerHTML = '';
   Object.keys(LANGS).forEach(k => {
     const b = h('button', LANGS[k].label); b.setAttribute('aria-pressed', String(k === lang));
@@ -394,6 +519,7 @@ function updateNet() {
 function init() {
   load(); applyLang();
   $('mic').onclick = () => listen(heardMain);
+  if ($('bAiMic')) $('bAiMic').onclick = async () => { aiMic = !aiMic; try { localStorage.setItem('jm_ai_mic', aiMic ? '1' : '0'); } catch (e) { /* ignore */ } drawAiToggle(); if (aiMic) await ensureWhisper(); };
   $('cam').onclick = () => $('pic').click();
   $('locQuick').onclick = () => { if (!navigator.geolocation) { add('Location is not available in this browser.', 'bot'); return; } navigator.geolocation.getCurrentPosition(pos => { st.loc = pos.coords.latitude.toFixed(4) + ', ' + pos.coords.longitude.toFixed(4); add('Location attached to this report.', 'bot'); }, () => add('Location permission was not given. You can type the nearest landmark.', 'bot')); };
   $('pic').onchange = e => { const f = e.target.files[0]; if (f) readPhoto(f, onPhoto); e.target.value = ''; };

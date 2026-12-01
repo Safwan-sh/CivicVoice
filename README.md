@@ -1,15 +1,26 @@
-# CivicVoice AI
+# Janamitra ("People's Friend")
 
-A voice-first assistant that helps citizens report local civic problems by speaking. Built for the Scaler x Wispr Flow "India Runs on Voice" hackathon.
+A voice-first, multilingual civic complaint assistant that turns natural speech in **English, Hindi, Marathi, and Kannada** into structured, reviewable civic complaints—complete with offline drafting, photo/GPS evidence, spoken status lookup, proof-of-resolution verification, and an **opt-in in-browser Whisper AI Mic** (zero API keys).
 
-## Run it
+Built for the Scaler x Wispr Flow **"India Runs on Voice"** hackathon.
 
-You need Docker. From this folder run:
+## Run locally
+
+### Option 1: Static server (no Docker needed)
+From this folder, run:
+
+    python -m http.server 8000
+
+Then open `http://localhost:8000` in Chrome or Edge.
+
+### Option 2: Docker
 
     docker compose up --build
 
-Then open http://localhost:3000 in Chrome.
+Then open `http://localhost:3000` in Chrome or Edge.
 
-No secret keys are needed and there is no .env file.
+## Zero-key & Upgrade 2 (Offline AI Mic) notes
 
-(The app itself is being built. This is the project skeleton.)
+- **No `.env` or secret API keys** are required anywhere in this repository.
+- By default, Janamitra uses the browser's native Web Speech API (`en-IN`, `hi-IN`, `mr-IN`, `kn-IN`) for instant, zero-download voice input.
+- Toggling **Offline AI Mic: ON** lazily loads `@huggingface/transformers` (`Xenova/whisper-tiny`, ~40 MB one-time download) into browser Cache Storage so voice transcription runs locally on-device even without internet access.
