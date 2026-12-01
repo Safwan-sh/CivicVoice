@@ -86,6 +86,18 @@ function drawAiToggle() {
   else if (whisperPipe) setAiStatus(T('aiReady'));
   else setAiStatus(T('aiHint'));
 }
+async function loadWhisperModel(mod, modelId) {
+  // Use WASM for q8 quantized models; WebGPU in ONNX Runtime Web rejects q8 integer ops
+  return await mod.pipeline('automatic-speech-recognition', modelId, {
+    device: 'wasm',
+    dtype: 'q8',
+    progress_callback: info => {
+      if (info && typeof info.progress === 'number') {
+        setAiStatus(fmt(T('aiLoading'), { p: Math.max(5, Math.min(99, Math.round(info.progress))) }));
+      }
+    }
+  });
+}
 async function ensureWhisper() {
   if (whisperPipe) return whisperPipe;
   if (whisperBusy) return null;
@@ -97,19 +109,16 @@ async function ensureWhisper() {
       mod.env.allowLocalModels = false;
       mod.env.useBrowserCache = true;
     }
-    const device = (typeof navigator !== 'undefined' && navigator.gpu) ? 'webgpu' : 'wasm';
-    whisperPipe = await mod.pipeline('automatic-speech-recognition', 'Xenova/whisper-small', {
-      device,
-      dtype: 'q8',
-      progress_callback: info => {
-        if (info && typeof info.progress === 'number') {
-          setAiStatus(fmt(T('aiLoading'), { p: Math.max(5, Math.min(99, Math.round(info.progress))) }));
-        }
-      }
-    });
+    try {
+      whisperPipe = await loadWhisperModel(mod, 'Xenova/whisper-small');
+    } catch (primaryErr) {
+      console.warn('whisper-small load failed, falling back to whisper-base:', primaryErr);
+      whisperPipe = await loadWhisperModel(mod, 'Xenova/whisper-base');
+    }
     setAiStatus(T('aiReady'));
     return whisperPipe;
   } catch (err) {
+    console.error('Offline AI Mic load failed:', err);
     aiMic = false;
     try { localStorage.setItem('jm_ai_mic', '0'); } catch (e) { /* ignore */ }
     drawAiToggle();
@@ -123,8 +132,12 @@ async function blobTo16kMono(blob) {
   const arr = await blob.arrayBuffer();
   const Ctx = window.AudioContext || window.webkitAudioContext;
   const ctx = new Ctx();
-  const decoded = await ctx.decodeAudioData(arr);
-  try { await ctx.close(); } catch (e) { /* ignore */ }
+  let decoded;
+  try {
+    decoded = await ctx.decodeAudioData(arr);
+  } finally {
+    try { await ctx.close(); } catch (e) { /* ignore */ }
+  }
   const targetRate = 16000;
   const length = Math.max(1, Math.ceil(decoded.duration * targetRate));
   const offline = new OfflineAudioContext(1, length, targetRate);
@@ -153,7 +166,7 @@ async function listenWhisper(onFinal) {
   }
   const pipe = await ensureWhisper();
   if (!pipe) {
-    listenNative(onFinal);
+    if (navigator.onLine) listenNative(onFinal);
     return;
   }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -163,22 +176,27 @@ async function listenWhisper(onFinal) {
   try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
   clearTimeout(autoT);
   try {
-    recStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    recStream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
   } catch (e) {
+    console.warn('Microphone access error:', e);
     add(T('silence'), 'bot');
     return;
   }
   const chunks = [];
-  mediaRec = new MediaRecorder(recStream);
-  mediaRec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-  mediaRec.onstart = () => {
+  const rec = new MediaRecorder(recStream);
+  mediaRec = rec;
+  rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+  rec.onstart = () => {
     listening = true;
     $('mic').classList.add('on');
     $('micl').textContent = T('aiRec');
-    recTimer = setTimeout(() => { if (listening && mediaRec) mediaRec.stop(); }, 30000);
+    recTimer = setTimeout(() => { if (listening && mediaRec === rec) rec.stop(); }, 30000);
   };
-  mediaRec.onstop = async () => {
+  rec.onstop = async () => {
     listening = false;
+    mediaRec = null;
     clearTimeout(recTimer);
     $('mic').classList.remove('on');
     $('micl').textContent = T('tap');
@@ -186,19 +204,26 @@ async function listenWhisper(onFinal) {
     if (!chunks.length) { say(T('silence')); return; }
     setAiStatus(T('aiTrans'));
     try {
-      const pcm = await blobTo16kMono(new Blob(chunks, { type: mediaRec.mimeType || 'audio/webm' }));
-      const out = await pipe(pcm, { language: WHISPER_LANG[lang] || 'english', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
+      const mime = rec.mimeType || (chunks[0] && chunks[0].type) || 'audio/webm';
+      const pcm = await blobTo16kMono(new Blob(chunks, { type: mime }));
+      const out = await pipe(pcm, {
+        language: WHISPER_LANG[lang] || 'english',
+        task: 'transcribe',
+        chunk_length_s: 30,
+        stride_length_s: 5
+      });
       const text = (out && out.text ? out.text : '').trim();
       setAiStatus(T('aiReady'));
       if (!text) { say(T('silence')); return; }
       $('box').value = text;
       onFinal(text, 1.0);
     } catch (e) {
+      console.error('Whisper transcription error:', e);
       setAiStatus(T('aiReady'));
-      say(T('silence'));
+      add(T('aiFail'), 'bot');
     }
   };
-  mediaRec.start();
+  rec.start();
 }
 
 // ---------- voice input ----------
