@@ -21,7 +21,7 @@ const YES = /\b(yes|yeah|yep|fixed|done|haan|haa|ha|hoy|houdu)\b|हाँ|ह�
 const UNSURE = /not sure|pakka nahi|nahi pata|पक्का नहीं|खात्री नाही|ಖಚಿತವಿಲ್ಲ/i;
 const S = {
   en: {
-    tap: 'Tap and Speak', stop: 'Listening… tap to stop', type: 'Type instead', saved: 'Saved Complaints', home: 'Home',
+    tap: 'Tap & Speak to Report', stop: 'Listening… tap to stop', type: 'Type instead', saved: 'Saved Complaints', home: 'Home',
     ph: 'Speak or type here', send: 'Send', askDesc: 'Please describe the problem.', askArea: 'Which area is this in?',
     askLm: 'Is there a landmark nearby? You can say "I am not sure".', noted: 'I noted {c}.', pick: 'Please choose the category that fits best.',
     which: 'Did you mean one of these?', evQ: 'Optional: add a photo, your location or a voice note.', photo: 'Add photo', loc: 'Share location',

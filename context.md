@@ -6,7 +6,7 @@ Janamitra (*"People's Friend"*) is a zero-key, static browser civic-tech web app
 
 The repository ships both at the project root and mirrored inside `public/` (which `Dockerfile` copies into `/usr/share/nginx/html/`):
 - `index.html` & `public/index.html` — App shell, header, language pills, hero microphone CTA, opt-in Offline AI Mic bar, conversation log, category/evidence panel, 2x2 tool grid, persistent bottom chat composer, saved records view, notifications view, detail view, and bottom tab bar.
-- `styles.css` & `public/styles.css` — Neobrutalist responsive design system with centralized `:root` CSS custom properties.
+- `styles.css` & `public/styles.css` — Neobrutalist responsive design system with centralized `:root` CSS custom properties and dedicated Desktop Mode (`>= 860px`) two-column workspace.
 - `strings.js` & `public/strings.js` — Complete localization dictionary (`en`, `hi`, `mr`, `kn`), Whisper language map (`WHISPER_LANG`), and regex NLU rules (`KW`, `LM`, `YES`, `NO`, `UNSURE`).
 - `app.js` & `public/app.js` — Dual-engine voice recognition (Web Speech API + Upgrade 2 opt-in in-browser Whisper), speech synthesis, multi-step complaint intake state machine, offline draft storage, status lookup, proof-of-resolution verification, and formal authority letter generator.
 - `janamitra-mark.jpg` & `public/janamitra-mark.jpg` — Cropped 7-bar waveform + golden-yellow dot logo mark used in the header (`44x38px`, `object-fit: contain`) and favicon.

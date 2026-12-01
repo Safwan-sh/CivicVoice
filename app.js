@@ -33,6 +33,8 @@ function showView(v) {
   ['home', 'saved', 'notes', 'detail'].forEach(x => { $(x).hidden = x !== v; });
   $('composer').hidden = v !== 'home';
   $('tabH').classList.toggle('on', v === 'home'); $('tabS').classList.toggle('on', v === 'saved');
+  if ($('deskTabH')) $('deskTabH').classList.toggle('on', v === 'home');
+  if ($('deskTabS')) $('deskTabS').classList.toggle('on', v === 'saved');
   if (v === 'saved') drawSaved();
   if (v === 'notes') drawNotes();
   $('stage').scrollTop = v === 'home' ? $('stage').scrollHeight : 0;
@@ -56,7 +58,7 @@ function talk(msg) {
   if (!speak) return;
   try {
     const v = voiceFor();
-    if (!v) { if (!noVoiceShown) { noVoiceShown = true; add(T('novoice'), 'bot'); } return; }
+    if (!v) { if (!noVoiceShown) { noVoiceShown = true; setHint(T('novoice')); } return; }
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(msg);
     u.voice = v; u.lang = v.lang; u.rate = 0.9;
@@ -544,7 +546,28 @@ function applyLang() {
   const pills = $('pills'); pills.innerHTML = '';
   Object.keys(LANGS).forEach(k => {
     const b = h('button', LANGS[k].label); b.setAttribute('aria-pressed', String(k === lang));
-    b.onclick = () => { lang = k; noVoiceShown = false; try { localStorage.setItem('cv_lang', k); } catch (e) { /* ignore */ } applyLang(); drawSaved(); say(T('askDesc')); };
+    b.onclick = () => {
+      if (lang === k) return;
+      lang = k;
+      try { localStorage.setItem('cv_lang', k); } catch (e) { /* ignore */ }
+      try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+      if (listening) {
+        try { if (rec) rec.stop(); } catch (e) { /* ignore */ }
+        try { if (mediaRec) mediaRec.stop(); } catch (e) { /* ignore */ }
+      }
+      clearTimeout(autoT);
+      clearTimeout(silenceT);
+      clearTimeout(recTimer);
+      st = fresh();
+      pendingRes = null;
+      clearPanel();
+      $('log').innerHTML = '';
+      $('box').value = '';
+      applyLang();
+      drawSaved();
+      if (view === 'notes') drawNotes();
+      say(T('askDesc'));
+    };
     pills.append(b);
   });
 }
@@ -567,6 +590,8 @@ function init() {
   $('send').onclick = send;
   $('box').oninput = () => { clearTimeout(autoT); setHint(T('tip')); };
   $('tabH').onclick = () => showView('home'); $('tabS').onclick = () => showView('saved');
+  if ($('deskTabH')) $('deskTabH').onclick = () => showView('home');
+  if ($('deskTabS')) $('deskTabS').onclick = () => showView('saved');
   $('toolStatus').onclick = () => { showView('home'); say(T('askId')); recentChips(); $('box').focus(); };
   $('toolVerify').onclick = () => { const resolved = db.filter(r => r.status === 'Resolved'); if (!resolved.length) { say('There are no resolved demo reports to verify yet.'); return; } say('Choose a resolved report to confirm whether the issue is fixed.'); clearPanel(); $('panel').append(chips(resolved.slice(0, 5).map(r => [(r.title || r.demo_id) + ' · ' + r.demo_id.slice(-4), r.demo_id.slice(-4)]), id => statusFlow(id))); };
   $('toolDrafts').onclick = () => { showView('saved'); drawSaved('Draft'); };
@@ -574,6 +599,5 @@ function init() {
   window.addEventListener('online', updateNet); window.addEventListener('offline', updateNet);
   try { speechSynthesis.onvoiceschanged = () => {}; } catch (e) { /* ignore */ }
   drawToggles(); drawBanner(); updateNet(); drawSaved(); say(T('askDesc'));
-  $('micl').textContent = 'Tap & Speak to Report';
 }
 init();
