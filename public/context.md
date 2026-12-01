@@ -5,7 +5,7 @@
 Janamitra (*"People's Friend"*) is a zero-key, static browser civic-tech web application built for the Scaler x Wispr Flow **"India Runs on Voice"** hackathon. There is no backend server, database, package bundler, or committed API secret.
 
 The repository ships both at the project root and mirrored inside `public/` (which `Dockerfile` copies into `/usr/share/nginx/html/`):
-- `index.html` & `public/index.html` — App shell, header, language pills, hero microphone CTA, opt-in Offline AI Mic bar, conversation log, category/evidence panel, 2x2 tool grid, persistent bottom chat composer, saved records view, notifications view, detail view, and bottom tab bar.
+- `index.html` & `public/index.html` — App shell (with inline Lucide SVG `camera` and `map-pin` composer icons), header, language pills, hero microphone CTA, opt-in Offline AI Mic bar, conversation log, category/evidence panel, 2x2 tool grid, persistent bottom chat composer, saved records view, notifications view, detail view, and bottom tab bar.
 - `styles.css` & `public/styles.css` — Neobrutalist responsive design system with centralized `:root` CSS custom properties and dedicated Desktop Mode (`>= 860px`) two-column workspace.
 - `strings.js` & `public/strings.js` — Complete localization dictionary (`en`, `hi`, `mr`, `kn`), Whisper language map (`WHISPER_LANG`), and regex NLU rules (`KW`, `LM`, `YES`, `NO`, `UNSURE`).
 - `app.js` & `public/app.js` — Dual-engine voice recognition (Web Speech API + Upgrade 2 opt-in in-browser Whisper), speech synthesis, multi-step complaint intake state machine, offline draft storage, status lookup, proof-of-resolution verification, and formal authority letter generator.
