@@ -23,4 +23,4 @@ Then open `http://localhost:3000` in Chrome or Edge.
 
 - **No `.env` or secret API keys** are required anywhere in this repository.
 - By default, Janamitra uses the browser's native Web Speech API (`en-IN`, `hi-IN`, `mr-IN`, `kn-IN`) for instant, zero-download voice input.
-- Toggling **Offline AI Mic: ON** lazily loads `@huggingface/transformers` (`Xenova/whisper-tiny`, ~40 MB one-time download) into browser Cache Storage so voice transcription runs locally on-device even without internet access.
+- Toggling **Offline AI Mic: ON** lazily loads `@huggingface/transformers` (`Xenova/whisper-small`, ~180 MB one-time download) into browser Cache Storage so voice transcription runs locally on-device even without internet access.

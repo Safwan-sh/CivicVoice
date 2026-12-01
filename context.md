@@ -38,7 +38,7 @@ All theme colors and layout metrics are centralized in `:root`:
 2. **Upgrade 2 — Opt-In Offline AI Mic (`listenWhisper` via `@huggingface/transformers`):**
    - Controlled by the `#bAiMic` toggle (`Offline AI Mic: OFF / ON`) in the hero section, persisted in `localStorage` under `jm_ai_mic`.
    - **Zero initial page bloat:** `@huggingface/transformers@3.4.1` is loaded dynamically via ESM `import()` only when the user explicitly toggles the Offline AI Mic ON.
-   - **On-device Whisper inference:** Loads `Xenova/whisper-tiny` (multilingual) using WebGPU (`fp32`) when `navigator.gpu` is available, automatically falling back to WebAssembly (`q8` quantized). Model weights (~40 MB) are cached in the browser Cache API (`useBrowserCache = true`) so subsequent transcriptions work **100% offline** with zero API keys.
+   - **On-device Whisper inference:** Loads `Xenova/whisper-small` (multilingual) using WebGPU (`fp32`) when `navigator.gpu` is available, automatically falling back to WebAssembly (`q8` quantized). Model weights (~180 MB) are cached in the browser Cache API (`useBrowserCache = true`) so subsequent transcriptions work **100% offline** with zero API keys.
    - **Audio pipeline:** Captures microphone audio via `navigator.mediaDevices.getUserMedia` + `MediaRecorder` (with a 30-second max cap), decodes and resamples any browser sample rate to 16 kHz mono `Float32Array` using `OfflineAudioContext`, and runs local transcription with language hints (`english`, `hindi`, `marathi`, `kannada`).
    - **Graceful fallback:** If model loading fails (e.g., offline before the first one-time download) or `getUserMedia` is unavailable, Janamitra notifies the user in their chosen language and falls back to native Web Speech or typing.
 

@@ -98,9 +98,9 @@ async function ensureWhisper() {
       mod.env.useBrowserCache = true;
     }
     const device = (typeof navigator !== 'undefined' && navigator.gpu) ? 'webgpu' : 'wasm';
-    whisperPipe = await mod.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
+    whisperPipe = await mod.pipeline('automatic-speech-recognition', 'Xenova/whisper-small', {
       device,
-      dtype: device === 'webgpu' ? 'fp32' : 'q8',
+      dtype: 'q8',
       progress_callback: info => {
         if (info && typeof info.progress === 'number') {
           setAiStatus(fmt(T('aiLoading'), { p: Math.max(5, Math.min(99, Math.round(info.progress))) }));
@@ -133,7 +133,18 @@ async function blobTo16kMono(blob) {
   src.connect(offline.destination);
   src.start(0);
   const rendered = await offline.startRendering();
-  return rendered.getChannelData(0);
+  const pcm = rendered.getChannelData(0);
+  // Peak-normalize quiet microphone audio so Whisper decodes Indic consonants cleanly
+  let peak = 0;
+  for (let i = 0; i < pcm.length; i++) {
+    const a = Math.abs(pcm[i]);
+    if (a > peak) peak = a;
+  }
+  if (peak > 0.005 && peak < 0.85) {
+    const gain = 0.9 / peak;
+    for (let i = 0; i < pcm.length; i++) pcm[i] = Math.max(-1, Math.min(1, pcm[i] * gain));
+  }
+  return pcm;
 }
 async function listenWhisper(onFinal) {
   if (listening && mediaRec) {
@@ -152,7 +163,7 @@ async function listenWhisper(onFinal) {
   try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
   clearTimeout(autoT);
   try {
-    recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   } catch (e) {
     add(T('silence'), 'bot');
     return;
@@ -176,7 +187,7 @@ async function listenWhisper(onFinal) {
     setAiStatus(T('aiTrans'));
     try {
       const pcm = await blobTo16kMono(new Blob(chunks, { type: mediaRec.mimeType || 'audio/webm' }));
-      const out = await pipe(pcm, { language: WHISPER_LANG[lang] || 'english', task: 'transcribe' });
+      const out = await pipe(pcm, { language: WHISPER_LANG[lang] || 'english', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
       const text = (out && out.text ? out.text : '').trim();
       setAiStatus(T('aiReady'));
       if (!text) { say(T('silence')); return; }
