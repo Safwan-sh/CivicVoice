@@ -130,6 +130,43 @@ async function ensureWhisper() {
     whisperBusy = false;
   }
 }
+function devanagariToKannada(str) {
+  // Whisper occasionally transliterates spoken Kannada into Devanagari (U+0900..U+097F).
+  // Shift Brahmic phonetic code points (+0x0380) into the Kannada Unicode block (U+0C80..U+0CFF).
+  let out = '';
+  for (let i = 0; i < str.length; i++) {
+    const cp = str.charCodeAt(i);
+    if (cp >= 0x0901 && cp <= 0x0963) {
+      const mapped = cp + 0x0380;
+      if (
+        mapped === 0x0C84 || mapped === 0x0C8D || mapped === 0x0C91 || mapped === 0x0CA9 ||
+        mapped === 0x0CB1 || mapped === 0x0CB4 || (mapped >= 0x0CBA && mapped <= 0x0CBD) ||
+        mapped === 0x0CC5 || mapped === 0x0CC9 || (mapped >= 0x0CCE && mapped <= 0x0CDF)
+      ) continue;
+      out += String.fromCharCode(mapped);
+    } else if (cp === 0x0964 || cp === 0x0965) {
+      out += '.';
+    } else if (cp >= 0x0966 && cp <= 0x096F) {
+      out += String.fromCharCode(cp + 0x0380);
+    } else {
+      out += str[i];
+    }
+  }
+  return out;
+}
+function cleanTranscript(raw, activeLang) {
+  let t = (raw || '').trim();
+  if (!t) return '';
+  if (activeLang === 'kn' && /[\u0900-\u097F]/.test(t)) {
+    t = devanagariToKannada(t);
+  }
+  if (activeLang === 'hi' || activeLang === 'mr') {
+    t = t
+      .replace(/(^|\s)गर(?=\s|$)/g, '$1घर')
+      .replace(/पाटोल|पोटहोल/g, 'पॉटहोल');
+  }
+  return t;
+}
 async function blobTo16kMono(blob) {
   const arr = await blob.arrayBuffer();
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -208,13 +245,20 @@ async function listenWhisper(onFinal) {
     try {
       const mime = rec.mimeType || (chunks[0] && chunks[0].type) || 'audio/webm';
       const pcm = await blobTo16kMono(new Blob(chunks, { type: mime }));
-      const out = await pipe(pcm, {
+      const genOpts = {
         language: WHISPER_LANG[lang] || 'english',
         task: 'transcribe',
         chunk_length_s: 30,
         stride_length_s: 5
-      });
-      const text = (out && out.text ? out.text : '').trim();
+      };
+      if (pipe.tokenizer && typeof pipe.tokenizer.get_prompt_ids === 'function' && WHISPER_PROMPT[lang]) {
+        try {
+          genOpts.prompt_ids = pipe.tokenizer.get_prompt_ids(WHISPER_PROMPT[lang]);
+        } catch (promptErr) { /* ignore if tokenizer version does not support prompt_ids */ }
+      }
+      const out = await pipe(pcm, genOpts);
+      const rawText = (out && out.text ? out.text : '').trim();
+      const text = cleanTranscript(rawText, lang);
       setAiStatus(T('aiReady'));
       if (!text) { say(T('silence')); return; }
       $('box').value = text;

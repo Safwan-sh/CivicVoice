@@ -9,11 +9,11 @@ const CATS = ['road', 'garbage', 'water', 'light', 'drain'];
 const STATUSES = ['Registered', 'Under Review', 'Assigned', 'Work in Progress', 'Resolved', 'Reopened'];
 // Keyword rules (no AI model, no keys). Covers English, Hindi, Marathi, Kannada and mixed speech.
 const KW = {
-  road: /pothole|road|crack|gaddha|gadda|sadak|rasta|खड्डा|गड्ढा|सड़क|रस्ता|रास्ता|ರಸ್ತೆ|ಗುಂಡಿ/i,
-  garbage: /garbage|waste|trash|dustbin|litter|kachra|kasa|कचरा|कूड़ा|कचऱ्या|ಕಸ/i,
-  water: /water|tap|pipe|leak|supply|paani|pani|neeru|नल|पानी|पाणी|ನೀರು|ನಲ್ಲಿ/i,
-  light: /street ?light|lamp|bulb|light|batti|बत्ती|लाइट|दिवा|ದೀಪ|ಲೈಟ್/i,
-  drain: /drain|sewage|sewer|gutter|nali|नाली|गटार|सीवर|ಚರಂಡಿ/i
+  road: /pothole|pot ?hole|road|crack|gaddha|gadda|sadak|rasta|khadda|खड्डा|गड्ढा|सड़क|रस्ता|रास्ता|पॉट ?होल|पोट ?होल|पाटोल|पोट्फोलू|रोड|क्रैक|ರಸ್ತೆ|ಗುಂಡಿ|ಪಾಟ್ ?ಹೋಲ್|ಪೊಟ್ ?ಹೋಲ್|ಪೋಟ್ಫೋಲೂ|ರೋಡ್/i,
+  garbage: /garbage|waste|trash|dustbin|litter|kachra|kasa|कचरा|कूड़ा|कचऱ्या|गार्बेज|डस्टबिन|ಕಸ|ಗಾರ್ಬೇಜ್|ಡಸ್ಟ್‌ಬಿನ್/i,
+  water: /water|tap|pipe|leak|supply|paani|pani|neeru|नल|पानी|पाणी|वाटर|पाइप|लीक|ನೀರು|ನಲ್ಲಿ|ವಾಟರ್|ಪೈಪ್|ಲೀಕ್/i,
+  light: /street ?light|lamp|bulb|light|batti|बत्ती|लाइट|दिवा|ದೀಪ|ಲೈಟ್|ಸ್ಟ್ರೀಟ್/i,
+  drain: /drain|sewage|sewer|gutter|nali|नाली|गटार|सीवर|ड्रेन|ड्रेनेज|ಚರಂಡಿ|ಡ್ರೈನ್|ಡ್ರೈನೇಜ್/i
 };
 const LM = /((?:\S+\s+){1,3})(?:ke paas|ke bahar|ke samne|के पास|के बाहर|के सामने|जवळ|ಹತ್ತಿರ)|(?:near|opposite|outside|behind|next to)\s+([^,.]{3,40})/i;
 const NO = /\b(no|nope|not|nahi|nahin|nahi|naahi|illa|still|abhi bhi)\b|नहीं|नाही|ಇಲ್ಲ/i;
@@ -120,6 +120,12 @@ const CAT_EN = { road: 'Road damage / potholes', garbage: 'Garbage accumulation'
 const CAT_TITLE = { road: 'Road damage', garbage: 'Garbage', water: 'Water supply issue', light: 'Streetlight not working', drain: 'Drainage issue' };
 // Upgrade 2: Opt-in in-browser Whisper (Transformers.js) strings
 const WHISPER_LANG = { en: 'english', hi: 'hindi', mr: 'marathi', kn: 'kannada' };
+const WHISPER_PROMPT = {
+  en: 'Civic complaint: pothole on the road near my house, garbage pile, water pipe leak, broken streetlight, blocked drain.',
+  hi: 'नागरिक शिकायत: मेरे घर के सामने सड़क पर गड्ढा या पॉटहोल है, कचरा जमा है, पानी की पाइप लीक है, स्ट्रीटलाइट खराब है, नाली जाम है।',
+  mr: 'नागरी तक्रार: माझ्या घरासमोर रस्त्यावर खड्डा किंवा पॉटहोल आहे, कचरा साचला आहे, पाण्याची पाइप गळती आहे, पथदिवा बंद आहे, गटार तुंबले आहे.',
+  kn: 'ನಾಗರಿಕ ದೂರು: ನನ್ನ ಮನೆಯ ಮುಂದೆ ರಸ್ತೆಯಲ್ಲಿ ಗುಂಡಿ ಅಥವಾ ಪಾಟ್‌ಹೋಲ್ ಆಗಿದೆ, ಕಸದ ರಾಶಿ ಇದೆ, ನೀರಿನ ಪೈಪ್ ಲೀಕ್ ಆಗಿದೆ, ಬೀದಿ ದೀಪ ಕೆಟ್ಟಿದೆ, ಚರಂಡಿ ಕಟ್ಟಿಕೊಂಡಿದೆ.'
+};
 Object.assign(S.en, {
   aiOff: 'Offline AI Mic: OFF',
   aiOn: 'Offline AI Mic: ON',
