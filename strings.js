@@ -9,11 +9,11 @@ const CATS = ['road', 'garbage', 'water', 'light', 'drain'];
 const STATUSES = ['Registered', 'Under Review', 'Assigned', 'Work in Progress', 'Resolved', 'Reopened'];
 // Keyword rules (no AI model, no keys). Covers English, Hindi, Marathi, Kannada and mixed speech.
 const KW = {
-  road: /pothole|road|crack|gaddha|gadda|sadak|rasta|खड्डा|गड्ढा|सड़क|रस्ता|रास्ता|ರಸ್ತೆ|ಗುಂಡಿ/i,
-  garbage: /garbage|waste|trash|dustbin|litter|kachra|kasa|कचरा|कूड़ा|कचऱ्या|ಕಸ/i,
-  water: /water|tap|pipe|leak|supply|paani|pani|neeru|नल|पानी|पाणी|ನೀರು|ನಲ್ಲಿ/i,
-  light: /street ?light|lamp|bulb|light|batti|बत्ती|लाइट|दिवा|ದೀಪ|ಲೈಟ್/i,
-  drain: /drain|sewage|sewer|gutter|nali|नाली|गटार|सीवर|ಚರಂಡಿ/i
+  road: /pothole|pot ?hole|road|crack|gaddha|gadda|sadak|rasta|khadda|खड्डा|गड्ढा|सड़क|रस्ता|रास्ता|पॉट ?होल|पोट ?होल|पाटोल|पोट्फोलू|रोड|क्रैक|ರಸ್ತೆ|ಗುಂಡಿ|ಪಾಟ್ ?ಹೋಲ್|ಪೊಟ್ ?ಹೋಲ್|ಪೋಟ್ಫೋಲೂ|ರೋಡ್/i,
+  garbage: /garbage|waste|trash|dustbin|litter|kachra|kasa|कचरा|कूड़ा|कचऱ्या|गार्बेज|डस्टबिन|ಕಸ|ಗಾರ್ಬೇಜ್|ಡಸ್ಟ್‌ಬಿನ್/i,
+  water: /water|tap|pipe|leak|supply|paani|pani|neeru|नल|पानी|पाणी|वाटर|पाइप|लीक|ನೀರು|ನಲ್ಲಿ|ವಾಟರ್|ಪೈಪ್|ಲೀಕ್/i,
+  light: /street ?light|lamp|bulb|light|batti|बत्ती|लाइट|दिवा|ದೀಪ|ಲೈಟ್|ಸ್ಟ್ರೀಟ್/i,
+  drain: /drain|sewage|sewer|gutter|nali|नाली|गटार|सीवर|ड्रेन|ड्रेनेज|ಚರಂಡಿ|ಡ್ರೈನ್|ಡ್ರೈನೇಜ್/i
 };
 const LM = /((?:\S+\s+){1,3})(?:ke paas|ke bahar|ke samne|के पास|के बाहर|के सामने|जवळ|ಹತ್ತಿರ)|(?:near|opposite|outside|behind|next to)\s+([^,.]{3,40})/i;
 const NO = /\b(no|nope|not|nahi|nahin|nahi|naahi|illa|still|abhi bhi)\b|नहीं|नाही|ಇಲ್ಲ/i;
@@ -21,7 +21,7 @@ const YES = /\b(yes|yeah|yep|fixed|done|haan|haa|ha|hoy|houdu)\b|हाँ|ह�
 const UNSURE = /not sure|pakka nahi|nahi pata|पक्का नहीं|खात्री नाही|ಖಚಿತವಿಲ್ಲ/i;
 const S = {
   en: {
-    tap: 'Tap and Speak', stop: 'Listening… tap to stop', type: 'Type instead', saved: 'Saved Complaints', home: 'Home',
+    tap: 'Tap & Speak to Report', stop: 'Listening… tap to stop', type: 'Type instead', saved: 'Saved Complaints', home: 'Home',
     ph: 'Speak or type here', send: 'Send', askDesc: 'Please describe the problem.', askArea: 'Which area is this in?',
     askLm: 'Is there a landmark nearby? You can say "I am not sure".', noted: 'I noted {c}.', pick: 'Please choose the category that fits best.',
     which: 'Did you mean one of these?', evQ: 'Optional: add a photo, your location or a voice note.', photo: 'Add photo', loc: 'Share location',
@@ -118,3 +118,55 @@ Object.assign(S.kn, {
 const STEPS = ['Registered', 'Under Review', 'Assigned', 'Work in Progress', 'Resolved'];
 const CAT_EN = { road: 'Road damage / potholes', garbage: 'Garbage accumulation', water: 'Water-supply issue', light: 'Streetlight not working', drain: 'Drainage / sewage issue' };
 const CAT_TITLE = { road: 'Road damage', garbage: 'Garbage', water: 'Water supply issue', light: 'Streetlight not working', drain: 'Drainage issue' };
+// Upgrade 2: Opt-in in-browser Whisper (Transformers.js) strings
+const WHISPER_LANG = { en: 'english', hi: 'hindi', mr: 'marathi', kn: 'kannada' };
+const WHISPER_PROMPT = {
+  en: 'Civic complaint: pothole on the road near my house, garbage pile, water pipe leak, broken streetlight, blocked drain.',
+  hi: 'नागरिक शिकायत: मेरे घर के सामने सड़क पर गड्ढा या पॉटहोल है, कचरा जमा है, पानी की पाइप लीक है, स्ट्रीटलाइट खराब है, नाली जाम है।',
+  mr: 'नागरी तक्रार: माझ्या घरासमोर रस्त्यावर खड्डा किंवा पॉटहोल आहे, कचरा साचला आहे, पाण्याची पाइप गळती आहे, पथदिवा बंद आहे, गटार तुंबले आहे.',
+  kn: 'ನಾಗರಿಕ ದೂರು: ನನ್ನ ಮನೆಯ ಮುಂದೆ ರಸ್ತೆಯಲ್ಲಿ ಗುಂಡಿ ಅಥವಾ ಪಾಟ್‌ಹೋಲ್ ಆಗಿದೆ, ಕಸದ ರಾಶಿ ಇದೆ, ನೀರಿನ ಪೈಪ್ ಲೀಕ್ ಆಗಿದೆ, ಬೀದಿ ದೀಪ ಕೆಟ್ಟಿದೆ, ಚರಂಡಿ ಕಟ್ಟಿಕೊಂಡಿದೆ.'
+};
+Object.assign(S.en, {
+  aiOff: 'Offline AI Mic: OFF',
+  aiOn: 'Offline AI Mic: ON',
+  aiHint: 'Optional ~180 MB on-device Whisper',
+  aiLoading: 'Loading Whisper model ({p}%)…',
+  aiReady: 'Whisper ready · works offline',
+  aiRec: 'Recording for Whisper… tap to finish',
+  aiTrans: 'Transcribing locally on device…',
+  aiFail: 'Offline AI Mic could not load right now. Using standard mic or typing instead.',
+  aiNeedNet: 'Connect once to download the ~180 MB Whisper model; after that it works offline.'
+});
+Object.assign(S.hi, {
+  aiOff: 'ऑफ़लाइन AI माइक: बंद',
+  aiOn: 'ऑफ़लाइन AI माइक: चालू',
+  aiHint: 'वैकल्पिक ~180 MB ऑन-डिवाइस Whisper',
+  aiLoading: 'Whisper मॉडल लोड हो रहा है ({p}%)…',
+  aiReady: 'Whisper तैयार · ऑफ़लाइन काम करता है',
+  aiRec: 'Whisper के लिए रिकॉर्ड हो रहा है… रोकने के लिए दबाएँ',
+  aiTrans: 'फ़ोन पर ही आवाज़ को टेक्स्ट में बदल रहे हैं…',
+  aiFail: 'ऑफ़लाइन AI माइक अभी लोड नहीं हो सका। सामान्य माइक या टाइपिंग का उपयोग करें।',
+  aiNeedNet: 'मॉडल (~180 MB) एक बार डाउनलोड करने के लिए इंटरनेट जोड़ें; उसके बाद यह ऑफ़लाइन चलेगा।'
+});
+Object.assign(S.mr, {
+  aiOff: 'ऑफलाइन AI माइक: बंद',
+  aiOn: 'ऑफलाइन AI माइक: चालू',
+  aiHint: 'पर्यायी ~180 MB ऑन-डिव्हाइस Whisper',
+  aiLoading: 'Whisper मॉडेल लोड होत आहे ({p}%)…',
+  aiReady: 'Whisper तयार · ऑफलाइन चालते',
+  aiRec: 'Whisper साठी रेकॉर्ड होत आहे… थांबवण्यासाठी दाबा',
+  aiTrans: 'डिव्हाइसवरच आवाज मजकुरात बदलत आहे…',
+  aiFail: 'ऑफलाइन AI माइक सध्या लोड होऊ शकला नाही. नेहमीचा माइक किंवा टायपिंग वापरा.',
+  aiNeedNet: 'मॉडेल (~180 MB) एकदा डाउनलोड करण्यासाठी इंटरनेट जोडा; त्यानंतर ते ऑफलाइन चालेल.'
+});
+Object.assign(S.kn, {
+  aiOff: 'ಆಫ್‌ಲೈನ್ AI ಮೈಕ್: ಆಫ್',
+  aiOn: 'ಆಫ್‌ಲೈನ್ AI ಮೈಕ್: ಆನ್',
+  aiHint: 'ಐಚ್ಛಿಕ ~180 MB ಸಾಧನದಲ್ಲೇ Whisper',
+  aiLoading: 'Whisper ಮಾದರಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ ({p}%)…',
+  aiReady: 'Whisper ಸಿದ್ಧವಾಗಿದೆ · ಆಫ್‌ಲೈನ್ ಕೆಲಸ ಮಾಡುತ್ತದೆ',
+  aiRec: 'Whisper ಗಾಗಿ ರೆಕಾರ್ಡ್ ಆಗುತ್ತಿದೆ… ನಿಲ್ಲಿಸಲು ಒತ್ತಿ',
+  aiTrans: 'ಸಾಧನದಲ್ಲೇ ಧ್ವನಿಯನ್ನು ಪಠ್ಯಕ್ಕೆ ಬದಲಾಯಿಸಲಾಗುತ್ತಿದೆ…',
+  aiFail: 'ಆಫ್‌ಲೈನ್ AI ಮೈಕ್ ಈಗ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಸಾಮಾನ್ಯ ಮೈಕ್ ಅಥವಾ ಟೈಪಿಂಗ್ ಬಳಸಿ.',
+  aiNeedNet: 'ಮಾದರಿಯನ್ನು (~180 MB) ಒಮ್ಮೆ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕಿಸಿ; ನಂತರ ಆಫ್‌ಲೈನ್ ಕೆಲಸ ಮಾಡುತ್ತದೆ.'
+});

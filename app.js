@@ -5,6 +5,7 @@ const fresh = () => ({ step: 'idle', cat: null, title: '', desc: '', area: '', l
 
 let lang = 'en', db = [], notes = [], speak = true, rec = null, listening = false, silenceT = null, autoT = null;
 let lastQ = '', pendingRes = null, st = fresh(), noVoiceShown = false, view = 'home', backTo = 'home';
+let aiMic = false, whisperPipe = null, whisperBusy = false, mediaRec = null, recStream = null, recTimer = null;
 
 const T = k => S[lang][k];
 const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
@@ -15,6 +16,7 @@ function load() {
   try { db = JSON.parse(localStorage.getItem('cv_demo') || '[]'); } catch (e) { db = []; }
   try { notes = JSON.parse(localStorage.getItem('cv_notes') || '[]'); } catch (e) { notes = []; }
   try { lang = localStorage.getItem('cv_lang') || 'en'; } catch (e) { /* storage blocked */ }
+  try { aiMic = localStorage.getItem('jm_ai_mic') === '1'; } catch (e) { /* storage blocked */ }
 }
 function persist() {
   try { localStorage.setItem('cv_demo', JSON.stringify(db)); localStorage.setItem('cv_notes', JSON.stringify(notes)); } catch (e) { /* too large or blocked */ }
@@ -31,6 +33,8 @@ function showView(v) {
   ['home', 'saved', 'notes', 'detail'].forEach(x => { $(x).hidden = x !== v; });
   $('composer').hidden = v !== 'home';
   $('tabH').classList.toggle('on', v === 'home'); $('tabS').classList.toggle('on', v === 'saved');
+  if ($('deskTabH')) $('deskTabH').classList.toggle('on', v === 'home');
+  if ($('deskTabS')) $('deskTabS').classList.toggle('on', v === 'saved');
   if (v === 'saved') drawSaved();
   if (v === 'notes') drawNotes();
   $('stage').scrollTop = v === 'home' ? $('stage').scrollHeight : 0;
@@ -54,7 +58,7 @@ function talk(msg) {
   if (!speak) return;
   try {
     const v = voiceFor();
-    if (!v) { if (!noVoiceShown) { noVoiceShown = true; add(T('novoice'), 'bot'); } return; }
+    if (!v) { if (!noVoiceShown) { noVoiceShown = true; setHint(T('novoice')); } return; }
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(msg);
     u.voice = v; u.lang = v.lang; u.rate = 0.9;
@@ -70,11 +74,213 @@ function chips(items, onPick) {
 }
 function setHint(t) { $('hint').textContent = t; }
 
+// ---------- Upgrade 2: In-browser Whisper (Transformers.js) ----------
+function setAiStatus(txt) {
+  const el = $('aiStat');
+  if (el) el.textContent = txt;
+}
+function drawAiToggle() {
+  const b = $('bAiMic'), lbl = $('aiLabel');
+  if (!b || !lbl) return;
+  b.setAttribute('aria-pressed', String(aiMic));
+  lbl.textContent = aiMic ? T('aiOn') : T('aiOff');
+  if (!aiMic) setAiStatus(T('aiHint'));
+  else if (whisperPipe) setAiStatus(T('aiReady'));
+  else setAiStatus(T('aiHint'));
+}
+async function loadWhisperModel(mod, modelId) {
+  // Use WASM for q8 quantized models; WebGPU in ONNX Runtime Web rejects q8 integer ops
+  return await mod.pipeline('automatic-speech-recognition', modelId, {
+    device: 'wasm',
+    dtype: 'q8',
+    progress_callback: info => {
+      if (info && typeof info.progress === 'number') {
+        setAiStatus(fmt(T('aiLoading'), { p: Math.max(5, Math.min(99, Math.round(info.progress))) }));
+      }
+    }
+  });
+}
+async function ensureWhisper() {
+  if (whisperPipe) return whisperPipe;
+  if (whisperBusy) return null;
+  whisperBusy = true;
+  try {
+    setAiStatus(fmt(T('aiLoading'), { p: 5 }));
+    const mod = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.1');
+    if (mod.env) {
+      mod.env.allowLocalModels = false;
+      mod.env.useBrowserCache = true;
+    }
+    try {
+      whisperPipe = await loadWhisperModel(mod, 'Xenova/whisper-small');
+    } catch (primaryErr) {
+      console.warn('whisper-small load failed, falling back to whisper-base:', primaryErr);
+      whisperPipe = await loadWhisperModel(mod, 'Xenova/whisper-base');
+    }
+    setAiStatus(T('aiReady'));
+    return whisperPipe;
+  } catch (err) {
+    console.error('Offline AI Mic load failed:', err);
+    aiMic = false;
+    try { localStorage.setItem('jm_ai_mic', '0'); } catch (e) { /* ignore */ }
+    drawAiToggle();
+    add(navigator.onLine ? T('aiFail') : T('aiNeedNet'), 'bot');
+    return null;
+  } finally {
+    whisperBusy = false;
+  }
+}
+function devanagariToKannada(str) {
+  // Whisper occasionally transliterates spoken Kannada into Devanagari (U+0900..U+097F).
+  // Shift Brahmic phonetic code points (+0x0380) into the Kannada Unicode block (U+0C80..U+0CFF).
+  let out = '';
+  for (let i = 0; i < str.length; i++) {
+    const cp = str.charCodeAt(i);
+    if (cp >= 0x0901 && cp <= 0x0963) {
+      const mapped = cp + 0x0380;
+      if (
+        mapped === 0x0C84 || mapped === 0x0C8D || mapped === 0x0C91 || mapped === 0x0CA9 ||
+        mapped === 0x0CB1 || mapped === 0x0CB4 || (mapped >= 0x0CBA && mapped <= 0x0CBD) ||
+        mapped === 0x0CC5 || mapped === 0x0CC9 || (mapped >= 0x0CCE && mapped <= 0x0CDF)
+      ) continue;
+      out += String.fromCharCode(mapped);
+    } else if (cp === 0x0964 || cp === 0x0965) {
+      out += '.';
+    } else if (cp >= 0x0966 && cp <= 0x096F) {
+      out += String.fromCharCode(cp + 0x0380);
+    } else {
+      out += str[i];
+    }
+  }
+  return out;
+}
+function cleanTranscript(raw, activeLang) {
+  let t = (raw || '').trim();
+  if (!t) return '';
+  if (activeLang === 'kn' && /[\u0900-\u097F]/.test(t)) {
+    t = devanagariToKannada(t);
+  }
+  if (activeLang === 'hi' || activeLang === 'mr') {
+    t = t
+      .replace(/(^|\s)गर(?=\s|$)/g, '$1घर')
+      .replace(/पाटोल|पोटहोल/g, 'पॉटहोल');
+  }
+  return t;
+}
+async function blobTo16kMono(blob) {
+  const arr = await blob.arrayBuffer();
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new Ctx();
+  let decoded;
+  try {
+    decoded = await ctx.decodeAudioData(arr);
+  } finally {
+    try { await ctx.close(); } catch (e) { /* ignore */ }
+  }
+  const targetRate = 16000;
+  const length = Math.max(1, Math.ceil(decoded.duration * targetRate));
+  const offline = new OfflineAudioContext(1, length, targetRate);
+  const src = offline.createBufferSource();
+  src.buffer = decoded;
+  src.connect(offline.destination);
+  src.start(0);
+  const rendered = await offline.startRendering();
+  const pcm = rendered.getChannelData(0);
+  // Peak-normalize quiet microphone audio so Whisper decodes Indic consonants cleanly
+  let peak = 0;
+  for (let i = 0; i < pcm.length; i++) {
+    const a = Math.abs(pcm[i]);
+    if (a > peak) peak = a;
+  }
+  if (peak > 0.005 && peak < 0.85) {
+    const gain = 0.9 / peak;
+    for (let i = 0; i < pcm.length; i++) pcm[i] = Math.max(-1, Math.min(1, pcm[i] * gain));
+  }
+  return pcm;
+}
+async function listenWhisper(onFinal) {
+  if (listening && mediaRec) {
+    try { mediaRec.stop(); } catch (e) { /* ignore */ }
+    return;
+  }
+  const pipe = await ensureWhisper();
+  if (!pipe) {
+    if (navigator.onLine) listenNative(onFinal);
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    add(T('aiFail'), 'bot');
+    return;
+  }
+  try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  clearTimeout(autoT);
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+  } catch (e) {
+    console.warn('Microphone access error:', e);
+    add(T('silence'), 'bot');
+    return;
+  }
+  const chunks = [];
+  const rec = new MediaRecorder(recStream);
+  mediaRec = rec;
+  rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+  rec.onstart = () => {
+    listening = true;
+    $('mic').classList.add('on');
+    $('micl').textContent = T('aiRec');
+    recTimer = setTimeout(() => { if (listening && mediaRec === rec) rec.stop(); }, 30000);
+  };
+  rec.onstop = async () => {
+    listening = false;
+    mediaRec = null;
+    clearTimeout(recTimer);
+    $('mic').classList.remove('on');
+    $('micl').textContent = T('tap');
+    if (recStream) { recStream.getTracks().forEach(tr => tr.stop()); recStream = null; }
+    if (!chunks.length) { say(T('silence')); return; }
+    setAiStatus(T('aiTrans'));
+    try {
+      const mime = rec.mimeType || (chunks[0] && chunks[0].type) || 'audio/webm';
+      const pcm = await blobTo16kMono(new Blob(chunks, { type: mime }));
+      const genOpts = {
+        language: WHISPER_LANG[lang] || 'english',
+        task: 'transcribe',
+        chunk_length_s: 30,
+        stride_length_s: 5
+      };
+      if (pipe.tokenizer && typeof pipe.tokenizer.get_prompt_ids === 'function' && WHISPER_PROMPT[lang]) {
+        try {
+          genOpts.prompt_ids = pipe.tokenizer.get_prompt_ids(WHISPER_PROMPT[lang]);
+        } catch (promptErr) { /* ignore if tokenizer version does not support prompt_ids */ }
+      }
+      const out = await pipe(pcm, genOpts);
+      const rawText = (out && out.text ? out.text : '').trim();
+      const text = cleanTranscript(rawText, lang);
+      setAiStatus(T('aiReady'));
+      if (!text) { say(T('silence')); return; }
+      $('box').value = text;
+      onFinal(text, 1.0);
+    } catch (e) {
+      console.error('Whisper transcription error:', e);
+      setAiStatus(T('aiReady'));
+      add(T('aiFail'), 'bot');
+    }
+  };
+  rec.start();
+}
+
 // ---------- voice input ----------
 function listen(onFinal) {
+  if (aiMic) { listenWhisper(onFinal); return; }
+  listenNative(onFinal);
+}
+function listenNative(onFinal) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (listening) { rec.stop(); return; }
-  if (!SR) { add('Voice input needs Chrome or Edge. Please type below.', 'bot'); return; }
+  if (!SR) { add('Voice input needs Chrome or Edge (or enable Offline AI Mic). Please type below.', 'bot'); return; }
   if (!navigator.onLine) { add(T('off'), 'bot'); return; }
   try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
   clearTimeout(autoT);
@@ -370,8 +576,10 @@ function drawSaved(filter) {
 }
 
 // ---------- shell ----------
+const VOL_ON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>';
+const VOL_OFF_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 9a5 5 0 0 1 .95 2.293"/><path d="M19.364 5.636a9 9 0 0 1 1.889 9.96"/><path d="m2 2 20 20"/><path d="m7 7-.587.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298V11"/><path d="M9.828 4.172A.686.686 0 0 1 11 4.657v.686"/></svg>';
 function drawToggles() {
-  $('bRead').textContent = speak ? '🔊' : '🔇'; $('bRead').setAttribute('aria-pressed', String(speak));
+  $('bRead').innerHTML = speak ? VOL_ON_SVG : VOL_OFF_SVG; $('bRead').setAttribute('aria-pressed', String(speak));
   $('bElder').setAttribute('aria-pressed', String(document.body.classList.contains('elder')));
 }
 function applyLang() {
@@ -380,10 +588,32 @@ function applyLang() {
   document.querySelectorAll('[data-p]').forEach(e => { e.placeholder = T(e.dataset.p); });
   setHint(T('tip'));
   $('send').setAttribute('aria-label', T('send'));
+  drawAiToggle();
   const pills = $('pills'); pills.innerHTML = '';
   Object.keys(LANGS).forEach(k => {
     const b = h('button', LANGS[k].label); b.setAttribute('aria-pressed', String(k === lang));
-    b.onclick = () => { lang = k; noVoiceShown = false; try { localStorage.setItem('cv_lang', k); } catch (e) { /* ignore */ } applyLang(); drawSaved(); say(T('askDesc')); };
+    b.onclick = () => {
+      if (lang === k) return;
+      lang = k;
+      try { localStorage.setItem('cv_lang', k); } catch (e) { /* ignore */ }
+      try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+      if (listening) {
+        try { if (rec) rec.stop(); } catch (e) { /* ignore */ }
+        try { if (mediaRec) mediaRec.stop(); } catch (e) { /* ignore */ }
+      }
+      clearTimeout(autoT);
+      clearTimeout(silenceT);
+      clearTimeout(recTimer);
+      st = fresh();
+      pendingRes = null;
+      clearPanel();
+      $('log').innerHTML = '';
+      $('box').value = '';
+      applyLang();
+      drawSaved();
+      if (view === 'notes') drawNotes();
+      say(T('askDesc'));
+    };
     pills.append(b);
   });
 }
@@ -394,6 +624,7 @@ function updateNet() {
 function init() {
   load(); applyLang();
   $('mic').onclick = () => listen(heardMain);
+  if ($('bAiMic')) $('bAiMic').onclick = async () => { aiMic = !aiMic; try { localStorage.setItem('jm_ai_mic', aiMic ? '1' : '0'); } catch (e) { /* ignore */ } drawAiToggle(); if (aiMic) await ensureWhisper(); };
   $('cam').onclick = () => $('pic').click();
   $('locQuick').onclick = () => { if (!navigator.geolocation) { add('Location is not available in this browser.', 'bot'); return; } navigator.geolocation.getCurrentPosition(pos => { st.loc = pos.coords.latitude.toFixed(4) + ', ' + pos.coords.longitude.toFixed(4); add('Location attached to this report.', 'bot'); }, () => add('Location permission was not given. You can type the nearest landmark.', 'bot')); };
   $('pic').onchange = e => { const f = e.target.files[0]; if (f) readPhoto(f, onPhoto); e.target.value = ''; };
@@ -405,6 +636,8 @@ function init() {
   $('send').onclick = send;
   $('box').oninput = () => { clearTimeout(autoT); setHint(T('tip')); };
   $('tabH').onclick = () => showView('home'); $('tabS').onclick = () => showView('saved');
+  if ($('deskTabH')) $('deskTabH').onclick = () => showView('home');
+  if ($('deskTabS')) $('deskTabS').onclick = () => showView('saved');
   $('toolStatus').onclick = () => { showView('home'); say(T('askId')); recentChips(); $('box').focus(); };
   $('toolVerify').onclick = () => { const resolved = db.filter(r => r.status === 'Resolved'); if (!resolved.length) { say('There are no resolved demo reports to verify yet.'); return; } say('Choose a resolved report to confirm whether the issue is fixed.'); clearPanel(); $('panel').append(chips(resolved.slice(0, 5).map(r => [(r.title || r.demo_id) + ' · ' + r.demo_id.slice(-4), r.demo_id.slice(-4)]), id => statusFlow(id))); };
   $('toolDrafts').onclick = () => { showView('saved'); drawSaved('Draft'); };
@@ -412,6 +645,5 @@ function init() {
   window.addEventListener('online', updateNet); window.addEventListener('offline', updateNet);
   try { speechSynthesis.onvoiceschanged = () => {}; } catch (e) { /* ignore */ }
   drawToggles(); drawBanner(); updateNet(); drawSaved(); say(T('askDesc'));
-  $('micl').textContent = 'Tap & Speak to Report';
 }
 init();

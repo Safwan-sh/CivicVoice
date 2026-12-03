@@ -2,81 +2,59 @@
 
 ## Project shape
 
-This is a dependency-free, static browser application. The original archive contained four root files: `index.html`, `styles.css`, `strings.js`, and `app.js`. There is no package manifest, bundler, framework, server, or automated test suite in the supplied project. Open `index.html` from a static web server (recommended) or a browser to run it.
+Janamitra (*"People's Friend"*) is a zero-key, static browser civic-tech web application built for the Scaler x Wispr Flow **"India Runs on Voice"** hackathon. There is no backend server, database, package bundler, or committed API secret.
 
-## Branding and visual implementation
+The repository ships both at the project root and mirrored inside `public/` (which `Dockerfile` copies into `/usr/share/nginx/html/`):
+- `index.html` & `public/index.html` — App shell (with inline Lucide SVG `volume-2`/`volume-off` header audio toggle, `mic` hero CTA icon, and `camera`/`map-pin` composer icons), header, language pills, hero microphone CTA, opt-in Offline AI Mic bar, conversation log, category/evidence panel, 2x2 tool grid, persistent bottom chat composer, saved records view, notifications view, detail view, and bottom tab bar.
+- `styles.css` & `public/styles.css` — Neobrutalist responsive design system with centralized `:root` CSS custom properties and dedicated Desktop Mode (`>= 860px`) two-column workspace.
+- `strings.js` & `public/strings.js` — Complete localization dictionary (`en`, `hi`, `mr`, `kn`), Whisper language map (`WHISPER_LANG`), and regex NLU rules (`KW`, `LM`, `YES`, `NO`, `UNSURE`).
+- `app.js` & `public/app.js` — Dual-engine voice recognition (Web Speech API + Upgrade 2 opt-in in-browser Whisper), speech synthesis, multi-step complaint intake state machine, offline draft storage, status lookup, proof-of-resolution verification, and formal authority letter generator.
+- `janamitra-mark.jpg` & `public/janamitra-mark.jpg` — Cropped 7-bar waveform + golden-yellow dot logo mark used in the header (`44x38px`, `object-fit: contain`) and favicon.
+- `janamitra-lockup.jpg` & `public/janamitra-lockup.jpg` — Full bilingual/English brand lockup (`ಜನಮಿತ್ರ • जनमित्र • PEOPLE'S FRIEND`).
+- `Dockerfile`, `docker-compose.yml`, `nginx.conf` — Static Nginx container serving `public/` on port `3000`.
+- `README.md` & `context.md` / `public/context.md` — Setup guide and technical handoff documentation.
 
-- Rebranded the product to **Janamitra** and changed the document title, description, notification title, and generated formal-report footer to Janamitra.
-- Used the supplied Janamitra waveform-and-yellow-dot reference for `janamitra-mark.jpg`, and the supplied full lockup for `janamitra-lockup.jpg`. The full lockup includes `ಜನಮಿತ್ರ • जनमित्र • PEOPLE'S FRIEND` and is retained as a brand asset; the mark is used in the header and favicon. The header mark is rendered with `object-fit: contain` so the complete mark remains visible.
-- Rebuilt the home layout to follow the supplied UI reference: centered brand/header controls, four language pills, large two-line headline, yellow tap-to-speak CTA, issue text field with photo/location actions, and a 2-by-2 tool/records grid with ACTION and DEMO labels.
-- Reworked visual styling around a warm cream canvas, near-black borders, hard offset shadows, bold typography, and pink/green/yellow/purple card accents.
-- Main colors are centralized in the `:root` CSS custom properties at the top of `styles.css` (`--page`, `--surface`, `--ink`, `--main`, `--accent`, etc.). Change the tokens there to retheme the interface; component styles consume tokens rather than scattering color literals.
+## Visual design system (`styles.css`)
 
-## Files created or modified
+All theme colors and layout metrics are centralized in `:root`:
+- `--page: #fffbea` (warm cream canvas)
+- `--surface: #fffdf5` (card/input surface)
+- `--ink: #171717` (near-black borders, text, and hard offset shadows)
+- `--muted: #55534d` (secondary labels and hints)
+- `--main: #f5c400` (golden yellow primary CTA and active stepper nodes)
+- `--accent: #ed4b82` (coral pink recording pulse, focus ring, and action/demo badges)
+- `--green: #45c65b` (emerald green confirmation buttons, resolved badges, and active AI mic pill)
+- `--purple: #8b63ed` (periwinkle saved-records card accent)
+- `--pink: #f34f86` (pink status-lookup card accent)
+- `--soft-yellow: #ffe08a` (category choice panel, user chat bubbles, offline banner, and demo callout)
 
-- `index.html` — Janamitra document metadata, header, language selector, home hero, persistent chat composer, tool grid, saved records, notifications view, detail view, and navigation shell. The redundant bottom-page logo has been removed.
-- `styles.css` — complete reference-inspired responsive visual system and theme tokens; full logo containment, persistent composer, send-button framing, highlighted category-choice panel, and small-screen spacing.
-- `app.js` — preserved the reporting workflow and connected the new CTA, quick location/photo actions, explicit Send button, saved-records button, and four home tool cards to existing flows. Category-choice chip groups receive a distinct highlighted wrapper. Notifications now use the Janamitra title. Generated report wording uses Janamitra.
-- `janamitra-mark.jpg` — cropped supplied logo mark for header/favicon.
-- `janamitra-lockup.jpg` — cropped supplied full bilingual/English brand lockup.
-- `context.md` — this handoff record.
-- `strings.js` — retained from the supplied archive; it continues to provide English, Hindi, Marathi, and Kannada UI/conversation strings and keyword matching.
+## Dual-engine voice architecture (Upgrade 2 implemented)
 
-## Existing functionality retained
+1. **Default Mode — Browser Web Speech API (`listenNative`):**
+   - Uses `window.SpeechRecognition || window.webkitSpeechRecognition` configured with locale-specific codes (`en-IN`, `hi-IN`, `mr-IN`, `kn-IN`) and `interimResults = true`.
+   - Includes a 5-second silence timeout, low-confidence noise prompt (`confidence < 0.55`), and a 3-second editable auto-send timer (`heardMain`) so citizens can inspect or edit the transcript in `#box` before dispatch.
+   - Voice replies use `window.speechSynthesis` (`rate = 0.9`), scoring available voices to prefer Google/Natural/Neural voices matching the selected language, and gracefully falling back to text-only if no voice is installed.
 
-- Language selection for English, Hindi, Marathi, and Kannada.
-- Browser speech recognition input (where supported by the browser), speech-synthesis replies (where a matching voice is installed), editable transcript, and typed issue submission.
-- Civic issue categorization for road damage, garbage, water supply, streetlights, and drainage.
-- Area and landmark prompts, optional photo evidence, optional location capture, and optional voice note.
-- Review-before-save flow and offline local draft saving.
-- Browser `localStorage` persistence for saved demo records, drafts, selected language, and notifications.
-- Demo complaint IDs, status progression controls, saved record detail view, generated formal complaint text, and copy action.
-- Status lookup by the last four digits and citizen confirmation/reopening flow for resolved reports.
-- Browser notification permission/request support and an in-app notification view retained in the markup and application logic.
-- Larger-text accessibility toggle and audio reply toggle.
+2. **Upgrade 2 — Opt-In Offline AI Mic (`listenWhisper` via `@huggingface/transformers`):**
+   - Controlled by the `#bAiMic` toggle (`Offline AI Mic: OFF / ON`) in the hero section, persisted in `localStorage` under `jm_ai_mic`.
+   - **Zero initial page bloat:** `@huggingface/transformers@3.4.1` is loaded dynamically via ESM `import()` only when the user explicitly toggles the Offline AI Mic ON.
+   - **On-device Whisper inference:** Loads `Xenova/whisper-small` (multilingual) using WebGPU (`fp32`) when `navigator.gpu` is available, automatically falling back to WebAssembly (`q8` quantized). Model weights (~180 MB) are cached in the browser Cache API (`useBrowserCache = true`) so subsequent transcriptions work **100% offline** with zero API keys.
+   - **Audio pipeline:** Captures microphone audio via `navigator.mediaDevices.getUserMedia` + `MediaRecorder` (with a 30-second max cap), decodes and resamples any browser sample rate to 16 kHz mono `Float32Array` using `OfflineAudioContext`, and runs local transcription with language hints (`english`, `hindi`, `marathi`, `kannada`).
+   - **Graceful fallback:** If model loading fails (e.g., offline before the first one-time download) or `getUserMedia` is unavailable, Janamitra notifies the user in their chosen language and falls back to native Web Speech or typing.
 
-## Home tool-card behavior
+## Core application workflows (`app.js` & `strings.js`)
 
-- **Check Status by Voice** prompts for the four-digit complaint suffix and displays recent records for selection. The user can speak through the primary microphone control or type the ID.
-- **Verify Resolved Issue** lists saved records currently marked Resolved and opens the existing citizen confirmation flow.
-- **Offline Drafts** opens the saved-records view filtered to Draft records.
-- **Saved Demo Records** opens the complete saved-records view.
-- The header folder control opens saved records. The bottom navigation retains Home and Saved.
-- The camera action opens the existing photo picker. The location action requests browser geolocation and attaches the coordinates to the active report state. Camera and location are visually identified by 📷 and 📍 icons in the chat composer.
+- **Multilingual UI & NLU:** Instant switching across English (`en`), Hindi (`hi`), Marathi (`mr`), and Kannada (`kn`), including code-mixed Hinglish/Kanglish keyword matching (`KW`) across 5 civic categories: `road`, `garbage`, `water`, `light`, and `drain`, plus landmark extraction (`LM`).
+- **Guided Intake State Machine:** `idle` -> `cat` (category disambiguation) -> `area` -> `lm` (landmark or "I am not sure") -> `ev` (optional compressed JPEG photo up to 480px wide, browser geolocation coordinates, or voice note) -> `review` (editable summary card) -> `confirmSave()`.
+- **Offline Drafting & Local Persistence:** Stores demo tickets in `localStorage['cv_demo']` (prefixed `CV-DEMO-XXXX`), notifications in `localStorage['cv_notes']`, language in `localStorage['cv_lang']`, and AI mic preference in `localStorage['jm_ai_mic']`. When `!navigator.onLine`, complaints save with `status: 'Draft'` (`Saved Offline - Not Yet Confirmed`) and prompt review when connectivity returns.
+- **Status Lookup & Proof of Resolution:** Citizens can speak or type the last 4 digits of a ticket to view the 5-step progress bar (`Registered`, `Under Review`, `Assigned`, `Work in Progress`, `Resolved`). Resolved tickets trigger a citizen verification prompt (`Yes, Fixed` vs. `No, Still an Issue`), reopening the ticket (`Reopened`) if unresolved.
+- **Formal Authority Letter Generator:** Generates a plain-text formal complaint letter in the detail view with one-click clipboard copy.
 
-## Important product limitation
+## Important product scope note
 
-This remains a **local demo**, not a government-service integration. Reports are stored in the current browser's local storage and are not submitted to an authority or backend. Speech recognition uses the browser's native Web Speech API and therefore depends on browser support, network state, and installed language support.
-
-## Chat UI refinement (2026-11-30)
-
-- Changed the header logo image from cropped `object-fit: cover` to centered `object-fit: contain`, preserving the full waveform mark.
-- Moved the message composer after the conversation log and category panel, then placed it in a dedicated bottom composer bar outside the scrolling conversation area so the input remains reachable while the conversation grows. The bar is hidden on Saved/Notifications/Detail views. Added a visible Send button; Enter still submits.
-- Gave problem-category choices a warm-yellow panel with a black frame and hard offset shadow, visually separating them from message bubbles. Applied to both text-first and photo-first category selection.
-- Removed the bottom-page full lockup image section; the lockup asset remains in the project.
-- Replaced generic camera/location glyphs with 📷 and 📍 and retained accessible labels/titles.
-- Scanned the project text for the literal misspelling `quite`; no occurrence was present in the supplied source, so no unrelated copy was changed. Existing wording and translations were preserved.
-- Tightened small-screen header and composer spacing for consistent framing.
-
-## Verification performed
-
-- Inspected all four files in the supplied ZIP before editing.
-- `node --check app.js` and `node --check strings.js` pass after the edits.
-- Python HTML parser accepts `index.html`; the Send control is wired to the existing `send()` flow and the composer camera/location controls retain their existing handlers.
-- Confirmed there is no literal `quite` typo in the supplied source files.
-- Checked all JavaScript `$('...')` element references against IDs in `index.html`; no missing IDs remain.
-- A headless Chromium render attempt did not complete in this execution environment, so visual/browser interaction QA remains pending rather than being claimed as passed.
-- No imports or external runtime dependencies were introduced.
-
-## Pending / next steps
-
-1. Run a manual browser QA pass on current Chrome/Edge and a mobile viewport: language switching, microphone permission, camera/photo flow, geolocation permission/denial, offline draft save/reopen, status lookup, resolved verification/reopen, saved detail, and text-size/audio toggles.
-2. Test actual speech voices and recognition quality on Android/iOS browsers; Web Speech API support varies by browser and operating system.
-3. Consider adding a dedicated, user-controlled theme picker if runtime theme switching is desired. At present the design is dynamically rethemable by changing the CSS custom properties in `:root` (no theme picker UI was requested).
-4. **Optional later step — in-browser Whisper:** retain this as a future opt-in mode behind a clearly labeled toggle. If implemented, load `@huggingface/transformers` lazily only after the user enables the toggle, show model-download/storage and device-performance implications, and preserve native Web Speech as the default lightweight mode. This optional mode is not implemented in this handoff.
-5. Add a real backend/authentication and authority integration only if the project later requires actual submission; do not imply that current demo records are official complaints.
-6. Consider replacing the reference-image crop assets with the original transparent vector/source logo if one becomes available. Current JPG assets are faithful crops of the supplied visual reference.
+Janamitra is a **local hackathon prototype / demo**, not a live municipal portal integration. All records are stored locally in the user's browser and clearly labelled as demo entries.
 
 ## Run locally
 
-From this directory, serve the static files, for example with `python -m http.server 8000`, then open `http://localhost:8000`. No install/build step is required.
+- **Static HTTP server:** Run `python -m http.server 8000` from the root folder (or `public/`) and open `http://localhost:8000` in Chrome or Edge.
+- **Docker:** Run `docker compose up --build` and open `http://localhost:3000`.

@@ -12,11 +12,15 @@
 <body>
 <div id="net" class="net" hidden role="status"></div>
 <header class="top">
-  <button id="bRead" class="ic speaker" aria-label="Toggle audio replies" aria-pressed="true">◖))</button>
+  <button id="bRead" class="ic speaker" aria-label="Toggle audio replies" aria-pressed="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg></button>
   <div class="brand" aria-label="Janamitra — People's Friend">
     <img class="logo" src="janamitra-mark.jpg" alt="">
     <div class="brand-copy"><span class="name">Janamitra</span><span class="tagline">ಜನಮಿತ್ರ • जनमित्र • PEOPLE'S FRIEND</span></div>
   </div>
+  <nav id="deskNav" class="desk-nav" aria-label="Primary navigation">
+    <button id="deskTabH" class="desk-tab on" type="button" data-k="home">Home</button>
+    <button id="deskTabS" class="desk-tab" type="button" data-k="saved">Saved Complaints</button>
+  </nav>
   <div class="icons">
     <button id="bElder" class="ic" aria-label="Increase text size" aria-pressed="false">A+</button>
     <button id="bFolder" class="ic" aria-label="Saved demo records">▣</button>
@@ -26,14 +30,23 @@
 
 <div id="stage" class="stage">
   <section id="home" class="view">
-    <div id="banner"></div>
-    <section class="hero">
-      <h1>Speak now.<br>Report easily.</h1>
-      <button id="mic" class="micpill"><span aria-hidden="true">🎙</span> <span id="micl" data-k="tap">Tap and Speak to Report</span></button>
-      <p id="hint" class="hint">Press Enter to send your issue · Demo only, saved on this device.</p>
-    </section>
-    <div id="log" class="log" aria-live="polite"></div>
-    <div id="panel"></div>
+    <div class="home-main">
+      <div id="banner"></div>
+      <section class="hero">
+        <h1>Speak now.<br>Report easily.</h1>
+        <button id="mic" class="micpill"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg> <span id="micl" data-k="tap">Tap &amp; Speak to Report</span></button>
+        <div class="ai-bar">
+          <button id="bAiMic" class="ai-toggle" type="button" aria-pressed="false">
+            <span aria-hidden="true">🧠</span>
+            <span id="aiLabel" data-k="aiOff">Offline AI Mic: OFF</span>
+          </button>
+          <span id="aiStat" class="ai-stat" data-k="aiHint">Optional ~180 MB on-device Whisper</span>
+        </div>
+        <p id="hint" class="hint">Press Enter to send your issue · Demo only, saved on this device.</p>
+      </section>
+      <div id="log" class="log" aria-live="polite"></div>
+      <div id="panel"></div>
+    </div>
     <section class="tools-section">
       <h2>Voice Tools &amp; Records</h2>
       <div class="tool-grid">
@@ -45,7 +58,7 @@
     </section>
   </section>
   <section id="saved" class="view" hidden>
-    <h2 data-k="saved"></h2><div id="sum" class="sum"></div><div id="list"></div>
+    <h2 data-k="saved"></h2><div id="sum" class="sum"></div><div id="list" class="saved-list"></div>
   </section>
   <section id="notes" class="view" hidden>
     <h2 data-k="notes"></h2><button id="allow" class="btn alt" data-k="allow"></button><div id="nlist"></div>
@@ -55,8 +68,8 @@
 <div id="composer" class="composer-shell">
       <div class="entry-row">
         <input id="box" type="text" autocomplete="off" data-p="ph" placeholder="Or type your issue...">
-        <button id="cam" class="ic" aria-label="Add a photo" title="Add a photo">📷</button>
-        <button id="locQuick" class="ic" aria-label="Share location" title="Share location">📍</button>
+        <button id="cam" class="ic" aria-label="Add a photo" title="Add a photo"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg></button>
+        <button id="locQuick" class="ic" aria-label="Share location" title="Share location"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></button>
         <button id="send" class="send-btn" type="button" data-k="send" aria-label="Send message">Send</button>
         <input id="pic" type="file" accept="image/*" hidden>
       </div>
