@@ -316,6 +316,138 @@ function send() {
   if (t) { $('box').value = ''; add(t, 'me'); handle(t); }
 }
 
+// ---------- Lightweight On-Device ML Classifier & Area NER ----------
+let ML_MODEL = null;
+function extractFeatures(text) {
+  const clean = (text || '').toLowerCase().replace(/[.,!?;:"'()\[\]{}]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  const words = clean.split(' ').filter(w => w.length >= 2);
+  const feats = [...words];
+  for (let i = 0; i < words.length - 1; i++) {
+    feats.push(words[i] + '_' + words[i + 1]);
+  }
+  for (const w of words) {
+    if (w.length >= 4) {
+      for (let i = 0; i <= w.length - 4; i++) {
+        feats.push('#' + w.slice(i, i + 4));
+      }
+    }
+  }
+  return feats;
+}
+function trainCivicModel() {
+  const vocab = new Set();
+  const classCounts = {};
+  const totalFeats = {};
+  for (const c of CATS) {
+    classCounts[c] = {};
+    totalFeats[c] = 0;
+    for (const phrase of (ML_CORPUS[c] || [])) {
+      const feats = extractFeatures(phrase);
+      for (const f of feats) {
+        vocab.add(f);
+        classCounts[c][f] = (classCounts[c][f] || 0) + 1;
+        totalFeats[c] += 1;
+      }
+    }
+  }
+  ML_MODEL = { vocabSize: vocab.size || 1, classCounts, totalFeats };
+}
+function classifyCivicIssue(text) {
+  if (!ML_MODEL) trainCivicModel();
+  const kwHits = CATS.filter(c => KW[c].test(text));
+  const feats = extractFeatures(text);
+  const V = ML_MODEL.vocabSize;
+  const scores = CATS.map(c => {
+    let logProb = 0;
+    const denom = ML_MODEL.totalFeats[c] + V;
+    const counts = ML_MODEL.classCounts[c];
+    for (const f of feats) {
+      logProb += Math.log(((counts[f] || 0) + 1) / denom);
+    }
+    // Prior boost from direct/phonetic keyword detectors
+    const kwBoost = kwHits.includes(c) ? 4.5 : 0;
+    return { cat: c, score: logProb + kwBoost, kwMatch: kwHits.includes(c) };
+  }).sort((a, b) => b.score - a.score);
+
+  const best = scores[0];
+  const second = scores[1];
+  const margin = best.score - second.score;
+
+  // If neither keyword detector matched nor ML classifier found a clear civic signal -> invalid / unrecognized input
+  if (!kwHits.length && margin < 1.35) {
+    return { valid: false, cat: null, candidates: [] };
+  }
+  if (kwHits.length === 1) {
+    return { valid: true, cat: kwHits[0], candidates: [kwHits[0]] };
+  }
+  if (kwHits.length > 1) {
+    return { valid: true, cat: margin >= 1.8 ? best.cat : null, candidates: kwHits };
+  }
+  return { valid: true, cat: best.cat, candidates: [best.cat] };
+}
+function cleanAreaName(raw) {
+  if (!raw) return '';
+  let a = raw
+    .replace(/[\u200c\u200d]/g, '')
+    .replace(/^(mere|meri|mera|hamare|hamari|is|us|my|our|the|mere|माझ्या|आमच्या|या|त्या|मेरे|मेरा|मेरी|हमारे|इस|उस)\s+/i, '')
+    .replace(/\s+(area|locality|side|part|mein|me|madhe|madhye|में|मैं|मध्ये|येथे|ಪ್ರದೇಶದಲ್ಲಿ|ಬಡಾವಣೆಯಲ್ಲಿ)$/i, '')
+    .replace(/^[,.:;\-\s]+|[,.:;\-\s]+$/g, '')
+    .trim();
+  if (!a || a.length < 2 || a.length > 45 || AREA_STOP.test(a)) return '';
+  // Title-case plain lowercase Latin area names like "kharghar" -> "Kharghar"
+  if (/^[a-z0-9\s-]+$/.test(a)) {
+    a = a.replace(/\b[a-z]/g, ch => ch.toUpperCase());
+  }
+  return a;
+}
+function extractArea(t) {
+  const text = (t || '').trim();
+  if (!text) return '';
+
+  // 1. Check known Indian localities / suburbs / sectors first (handles "Kharghar pothole" even without prepositions)
+  const sectorMatch = text.match(/\b(sector\s*[-#]?\s*\d+[a-z]?(?:\s+[a-zA-Z\u0900-\u097F\u0C80-\u0CFF]{3,25})?)/i);
+  if (sectorMatch) {
+    const cleaned = cleanAreaName(sectorMatch[1]);
+    if (cleaned) return cleaned;
+  }
+  const lower = text.toLowerCase().replace(/[\u200c\u200d]/g, '');
+  for (const place of KNOWN_AREAS) {
+    const escaped = place.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const rx = /^[a-z0-9\s]+$/.test(place)
+      ? new RegExp('\\b' + escaped + '\\b', 'i')
+      : new RegExp(escaped);
+    const m = lower.match(rx);
+    if (m) {
+      const origSlice = text.replace(/[\u200c\u200d]/g, '').slice(m.index, m.index + m[0].length);
+      const cleaned = cleanAreaName(origSlice);
+      if (cleaned) return cleaned;
+    }
+  }
+
+  // 2. Kannada locative suffixes: "<Area>ನಲ್ಲಿ" / "<Area>ದಲ್ಲಿ" / "<Area>ಅಲ್ಲಿ"
+  const knLoc = text.replace(/[\u200c\u200d]/g, '').match(/([\u0C80-\u0CFF]{3,25}?)(?:ನಲ್ಲಿ|ದಲ್ಲಿ|ಅಲ್ಲಿ|ಲ್ಲಿ)(?:\s|$|[,.!?])/);
+  if (knLoc) {
+    const cleaned = cleanAreaName(knLoc[1]);
+    if (cleaned) return cleaned;
+  }
+
+  // 3. Hindi & Marathi postpositions: "<Area> में / मैं / mein / me / मध्ये / madhe / येथे"
+  const hiMrLoc = text.match(/([A-Za-z\u0900-\u097F0-9]+(?:\s+[A-Za-z\u0900-\u097F0-9]+){0,2})\s+(?:में|मैं|मे|mein|me|मध्ये|madhe|madhye|येथे)(?:\s|$|[,.!?])/i);
+  if (hiMrLoc) {
+    const cleaned = cleanAreaName(hiMrLoc[1]);
+    if (cleaned) return cleaned;
+  }
+
+  // 4. English prepositions: "in/at/around/inside/across <Area>" (stopping before landmarks or clauses)
+  const enLoc = text.match(/\b(?:in|at|around|inside|across)\s+([A-Za-z0-9][A-Za-z0-9\s-]{1,34}?)(?=\s+(?:near|opposite|outside|behind|next to|beside|in front of|where|which|that|and|but|has|have|is|are|was|were|on|for|with)\b|[,.!?]|$)/i);
+  if (enLoc) {
+    const cleaned = cleanAreaName(enLoc[1]);
+    if (cleaned) return cleaned;
+  }
+
+  return '';
+}
 // ---------- routing ----------
 function handle(raw) {
   const t = raw.trim();
@@ -331,8 +463,17 @@ function handle(raw) {
   }
   if (pendingRes) { answerResolution(t); return; }
   if (st.step === 'idle' || st.step === 'cat') startReport(t);
-  else if (st.step === 'desc') { st.desc = t; grabLandmark(t); afterCat(); }
-  else if (st.step === 'area') { st.area = t; afterArea(); }
+  else if (st.step === 'desc') {
+    st.desc = t;
+    if (!st.area) st.area = extractArea(t);
+    grabLandmark(t);
+    afterCat();
+  }
+  else if (st.step === 'area') {
+    st.area = extractArea(t) || cleanAreaName(t) || t;
+    grabLandmark(t);
+    afterArea();
+  }
   else if (st.step === 'lm') { st.lm = UNSURE.test(t) ? '' : t; toEvidence(); }
 }
 function grabLandmark(t) {
@@ -346,24 +487,47 @@ function recentChips() {
 
 // ---------- filing a complaint ----------
 function startReport(t) {
-  const found = CATS.filter(c => KW[c].test(t));
+  const cls = classifyCivicIssue(t);
+  if (!cls.valid) {
+    clearPanel();
+    const keepPhoto = st.photo;
+    st = fresh();
+    st.photo = keepPhoto;
+    say(T('repeatAlert'));
+    return;
+  }
   const keepPhoto = st.photo;
-  st = fresh(); st.photo = keepPhoto; st.desc = t; grabLandmark(t);
-  if (found.length === 1) { st.cat = found[0]; afterCat(); return; }
+  st = fresh();
+  st.photo = keepPhoto;
+  st.desc = t;
+  st.area = extractArea(t);
+  grabLandmark(t);
+  if (cls.cat) {
+    st.cat = cls.cat;
+    afterCat();
+    return;
+  }
   st.step = 'cat';
-  say(found.length ? T('which') : T('pick'));
+  say(T('which'));
   clearPanel();
-  const choices = chips((found.length ? found : CATS).map(c => [catName(c), c]), c => { st.cat = c; add(catName(c), 'me'); clearPanel(); afterCat(); });
+  const choices = chips(cls.candidates.map(c => [catName(c), c]), c => { st.cat = c; add(catName(c), 'me'); clearPanel(); afterCat(); });
   choices.classList.add('category-panel');
   $('panel').append(choices);
 }
 function afterCat() {
+  if (st.area) {
+    say(fmt(T('notedWithArea'), { c: catName(st.cat), a: st.area }));
+    afterArea();
+    return;
+  }
   say(fmt(T('noted'), { c: catName(st.cat) }));
-  st.step = 'area'; say(T('askArea'));
+  st.step = 'area';
+  say(T('askArea'));
 }
 function afterArea() {
   if (st.lm) { toEvidence(); return; }
-  st.step = 'lm'; say(T('askLm'));
+  st.step = 'lm';
+  say(T('askLm'));
   clearPanel();
   $('panel').append(chips([[T('unsure'), '']], () => { add(T('unsure'), 'me'); st.lm = ''; clearPanel(); toEvidence(); }));
 }
@@ -622,7 +786,7 @@ function updateNet() {
   if (navigator.onLine && db.some(r => r.status === 'Draft')) say(T('rev'));
 }
 function init() {
-  load(); applyLang();
+  trainCivicModel(); load(); applyLang();
   $('mic').onclick = () => listen(heardMain);
   if ($('bAiMic')) $('bAiMic').onclick = async () => { aiMic = !aiMic; try { localStorage.setItem('jm_ai_mic', aiMic ? '1' : '0'); } catch (e) { /* ignore */ } drawAiToggle(); if (aiMic) await ensureWhisper(); };
   $('cam').onclick = () => $('pic').click();

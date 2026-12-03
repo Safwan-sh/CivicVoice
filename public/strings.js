@@ -92,29 +92,96 @@ Object.assign(S.en, {
   allow: 'Allow notifications', photoQ: 'I cannot recognise photos by myself. What does this photo show?',
   askDesc2: 'Please describe it in a few words and say the nearest landmark.', rvw: 'Your complaint is still under review.',
   askId: 'Which complaint? Say the 4-digit ID or tap one below.', novoice: 'This device has no voice for this language, so replies are shown as text only.',
-  autosend: 'Sending in 3 seconds. Tap the box to edit.', tip: 'Tip: dictation tools like Wispr Flow also work in this box.', open: 'Open'
+  autosend: 'Sending in 3 seconds. Tap the box to edit.', tip: 'Tip: dictation tools like Wispr Flow also work in this box.', open: 'Open',
+  notedWithArea: 'I noted {c} in {a}.',
+  repeatAlert: 'I could not recognize a civic issue in what you said. Please repeat your problem clearly (for example: pothole/road damage, garbage, water supply, streetlight, or drainage).'
 });
 Object.assign(S.hi, {
   title: 'शीर्षक', cid: 'शिकायत आईडी', notes: 'सूचनाएँ', formal: 'अधिकारियों के लिए औपचारिक विवरण', copy: 'कॉपी करें', back: 'वापस',
   allow: 'सूचनाएँ चालू करें', photoQ: 'मैं फोटो खुद नहीं पहचान सकता। यह फोटो किस बारे में है?',
   askDesc2: 'कृपया थोड़े शब्दों में बताइए और सबसे पास की पहचान की जगह बताइए।', rvw: 'आपकी शिकायत अभी समीक्षा में है।',
   askId: 'कौन सी शिकायत? 4 अंकों की आईडी बोलें या नीचे चुनें।', novoice: 'इस फ़ोन में इस भाषा की आवाज़ नहीं है, इसलिए जवाब सिर्फ़ लिखे दिखेंगे।',
-  autosend: '3 सेकंड में भेज रहा हूँ। बदलने के लिए बॉक्स दबाइए।', tip: 'सुझाव: Wispr Flow जैसे डिक्टेशन टूल भी इस बॉक्स में काम करते हैं।', open: 'खोलें'
+  autosend: '3 सेकंड में भेज रहा हूँ। बदलने के लिए बॉक्स दबाइए।', tip: 'सुझाव: Wispr Flow जैसे डिक्टेशन टूल भी इस बॉक्स में काम करते हैं।', open: 'खोलें',
+  notedWithArea: 'मैंने {a} में {c} नोट किया है।',
+  repeatAlert: 'आपकी बात में कोई नागरिक समस्या समझ नहीं आई। कृपया अपनी समस्या दोबारा स्पष्ट रूप से बोलें या लिखें (जैसे: सड़क/गड्ढा, कचरा, पानी की समस्या, स्ट्रीटलाइट, या नाली)।'
 });
 Object.assign(S.mr, {
   title: 'शीर्षक', cid: 'तक्रार आयडी', notes: 'सूचना', formal: 'अधिकाऱ्यांसाठी औपचारिक वर्णन', copy: 'कॉपी करा', back: 'मागे',
   allow: 'सूचना चालू करा', photoQ: 'मला फोटो स्वतः ओळखता येत नाही. हा फोटो कशाबद्दल आहे?',
   askDesc2: 'कृपया थोडक्यात सांगा आणि जवळची खूण सांगा.', rvw: 'तुमची तक्रार अजूनही तपासणीत आहे.',
   askId: 'कोणती तक्रार? ४ अंकी आयडी सांगा किंवा खाली निवडा.', novoice: 'या फोनमध्ये या भाषेचा आवाज नाही, त्यामुळे उत्तरे फक्त लिखित दिसतील.',
-  autosend: '३ सेकंदात पाठवत आहे. बदलण्यासाठी बॉक्सला स्पर्श करा.', tip: 'टीप: Wispr Flow सारखी डिक्टेशन साधनेही या बॉक्समध्ये चालतात.', open: 'उघडा'
+  autosend: '३ सेकंदात पाठवत आहे. बदलण्यासाठी बॉक्सला स्पर्श करा.', tip: 'टीप: Wispr Flow सारखी डिक्टेशन साधनेही या बॉक्समध्ये चालतात.', open: 'उघडा',
+  notedWithArea: 'मी {a} येथे {c} नोंदवले आहे.',
+  repeatAlert: 'तुमच्या बोलण्यातून नागरी समस्या ओळखता आली नाही. कृपया तुमची समस्या पुन्हा स्पष्टपणे सांगा (उदा. रस्ता/खड्डा, कचरा, पाणीपुरवठा, पथदिवा किंवा गटार).'
 });
 Object.assign(S.kn, {
   title: 'ಶೀರ್ಷಿಕೆ', cid: 'ದೂರು ಐಡಿ', notes: 'ಅಧಿಸೂಚನೆಗಳು', formal: 'ಅಧಿಕಾರಿಗಳಿಗಾಗಿ ಔಪಚಾರಿಕ ವಿವರ', copy: 'ನಕಲಿಸಿ', back: 'ಹಿಂದೆ',
   allow: 'ಅಧಿಸೂಚನೆ ಅನುಮತಿಸಿ', photoQ: 'ನನಗೆ ಫೋಟೋವನ್ನು ತಾನೇ ಗುರುತಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಈ ಫೋಟೋ ಯಾವುದರ ಬಗ್ಗೆ?',
   askDesc2: 'ದಯವಿಟ್ಟು ಕೆಲವು ಪದಗಳಲ್ಲಿ ಹೇಳಿ ಮತ್ತು ಹತ್ತಿರದ ಗುರುತಿನ ಸ್ಥಳ ಹೇಳಿ.', rvw: 'ನಿಮ್ಮ ದೂರು ಇನ್ನೂ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ.',
   askId: 'ಯಾವ ದೂರು? 4 ಅಂಕಿಯ ಐಡಿ ಹೇಳಿ ಅಥವಾ ಕೆಳಗೆ ಆರಿಸಿ.', novoice: 'ಈ ಫೋನ್‌ನಲ್ಲಿ ಈ ಭಾಷೆಯ ಧ್ವನಿ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಉತ್ತರಗಳು ಬರಹದಲ್ಲಿ ಮಾತ್ರ ಕಾಣುತ್ತವೆ.',
-  autosend: '3 ಸೆಕೆಂಡ್‌ನಲ್ಲಿ ಕಳುಹಿಸುತ್ತಿದ್ದೇನೆ. ಬದಲಿಸಲು ಬಾಕ್ಸ್ ಒತ್ತಿ.', tip: 'ಸಲಹೆ: Wispr Flow ಮುಂತಾದ ಡಿಕ್ಟೇಶನ್ ಸಾಧನಗಳೂ ಈ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತವೆ.', open: 'ತೆರೆಯಿರಿ'
+  autosend: '3 ಸೆಕೆಂಡ್‌ನಲ್ಲಿ ಕಳುಹಿಸುತ್ತಿದ್ದೇನೆ. ಬದಲಿಸಲು ಬಾಕ್ಸ್ ಒತ್ತಿ.', tip: 'ಸಲಹೆ: Wispr Flow ಮುಂತಾದ ಡಿಕ್ಟೇಶನ್ ಸಾಧನಗಳೂ ಈ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತವೆ.', open: 'ತೆರೆಯಿರಿ',
+  notedWithArea: 'ನಾನು {a} ಪ್ರದೇಶದಲ್ಲಿ {c} ಎಂದು ಗುರುತಿಸಿದ್ದೇನೆ.',
+  repeatAlert: 'ನೀವು ಹೇಳಿದ ಮಾತಿನಲ್ಲಿ ಯಾವುದೇ ನಾಗರಿಕ ಸಮಸ್ಯೆ ಗುರುತಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಸಮಸ್ಯೆಯನ್ನು ಮತ್ತೆ ಸ್ಪಷ್ಟವಾಗಿ ಹೇಳಿ (ಉದಾ: ರಸ್ತೆ/ಗುಂಡಿ, ಕಸ, ನೀರು ಪೂರೈಕೆ, ಬೀದಿ ದೀಪ, ಅಥವಾ ಚರಂಡಿ).'
 });
+// Built-in Multilingual ML Classifier Corpus (TF-IDF + Naive Bayes + Char N-Grams)
+const ML_CORPUS = {
+  road: [
+    'pothole on the road', 'deep pothole in the street', 'saw a pothole', 'road damage and cracks',
+    'broken road surface', 'uneven asphalt road', 'road caved in', 'crater on the main road',
+    'damaged footpath and road', 'tar road broken', 'bumpy road with holes',
+    'सड़क पर गड्ढा है', 'सड़क टूट गई है', 'रास्ता खराब है', 'पॉटहोल है', 'गड्ढे हो गए हैं',
+    'रस्त्यावर खड्डा आहे', 'रस्ता खराब झाला आहे', 'रस्त्याला भगदाड पडले आहे',
+    'ರಸ್ತೆಯಲ್ಲಿ ಗುಂಡಿ ಇದೆ', 'ರಸ್ತೆ ಹಾಳಾಗಿದೆ', 'ಪಾಟ್‌ಹೋಲ್ ಆಗಿದೆ', 'ರಸ್ತೆ ಒಡೆದಿದೆ'
+  ],
+  garbage: [
+    'garbage accumulation on street', 'garbage pile not collected', 'overflowing dustbin',
+    'trash and waste dumped', 'foul smell from garbage', 'litter and rubbish heap',
+    'uncollected waste pile', 'dirty garbage dump', 'plastic waste accumulated',
+    'कचरा जमा है', 'कूड़े का ढेर लगा है', 'कचरा नहीं उठाया गया', 'बदबू आ रही है', 'डस्टबिन भरा है',
+    'कचरा साचला आहे', 'कचऱ्याचा ढीग आहे', 'कचरा उचलला नाही', 'दुर्गंधी येत आहे',
+    'ಕಸದ ರಾಶಿ ಇದೆ', 'ಕಸ ತೆಗೆದಿಲ್ಲ', 'ದುರ್ವಾಸನೆ ಬರುತ್ತಿದೆ', 'ಕಸ ತುಂಬಿದೆ'
+  ],
+  water: [
+    'water supply issue', 'no water coming in tap', 'water pipe leaking', 'burst water pipeline',
+    'low water pressure', 'dirty drinking water supply', 'tap is dry since morning',
+    'water wastage from broken pipe', 'irregular water supply',
+    'पानी नहीं आ रहा है', 'पानी की पाइप लीक हो रही है', 'नल में पानी नहीं है', 'गंदा पानी आ रहा है',
+    'पाणी येत नाही', 'पाण्याची पाइप गळती आहे', 'नलाला पाणी नाही', 'पाणीपुरवठा बंद आहे',
+    'ನೀರು ಬರುತ್ತಿಲ್ಲ', 'ನೀರಿನ ಪೈಪ್ ಲೀಕ್ ಆಗಿದೆ', 'ನಲ್ಲಿ ನೀರು ಇಲ್ಲ', 'ನೀರು ಪೂರೈಕೆ ಸಮಸ್ಯೆ'
+  ],
+  light: [
+    'streetlight not working', 'street lamp is broken', 'dark street at night',
+    'bulb fused on electric pole', 'street light flickering', 'no light on the road',
+    'pole light off since days', 'lamp post damaged',
+    'स्ट्रीटलाइट बंद है', 'खंभे की बत्ती खराब है', 'सड़क पर अंधेरा है', 'लाइट नहीं जल रही',
+    'पथदिवा बंद आहे', 'रस्त्यावर अंधार आहे', 'दिवा लागत नाही', 'स्ट्रीटलाइट खराब आहे',
+    'ಬೀದಿ ದೀಪ ಕೆಟ್ಟಿದೆ', 'ದೀಪ ಉರಿಯುತ್ತಿಲ್ಲ', 'ರಸ್ತೆಯಲ್ಲಿ ಕತ್ತಲಾಗಿದೆ', 'ಲೈಟ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ'
+  ],
+  drain: [
+    'drainage and sewage issue', 'blocked drain overflowing', 'sewer water on road',
+    'clogged gutter and foul smell', 'open manhole cover', 'dirty sewage stagnation',
+    'stormwater drain choked', 'sewage backup near house',
+    'नाली जाम है', 'सीवर ओवरफ्लो हो रहा है', 'गटर का गंदा पानी बह रहा है', 'मेनहोल खुला है',
+    'गटार तुंबले आहे', 'सांडपाणी रस्त्यावर वाहत आहे', 'ड्रेनेज चोक झाले आहे',
+    'ಚರಂಡಿ ಕಟ್ಟಿಕೊಂಡಿದೆ', 'ಕೊಳಚೆ ನೀರು ಹರಿಯುತ್ತಿದೆ', 'ಮ್ಯಾನ್‌ಹೋಲ್ ತೆರೆದಿದೆ', 'ಡ್ರೈನೇಜ್ ಸಮಸ್ಯೆ'
+  ]
+};
+
+const KNOWN_AREAS = [
+  'kharghar', 'panvel', 'kamothe', 'kalamboli', 'taloja', 'belapur', 'cbd belapur',
+  'nerul', 'seawoods', 'vashi', 'sanpada', 'turbhe', 'kopar khairane', 'ghansoli', 'airoli',
+  'thane', 'mulund', 'bhandup', 'powai', 'andheri', 'bandra', 'dadar', 'kurla', 'chembur',
+  'borivali', 'kandivali', 'malad', 'goregaon', 'colaba', 'worli', 'santacruz', 'juhu',
+  'indiranagar', 'koramangala', 'whitefield', 'jayanagar', 'malleshwaram', 'hsr layout',
+  'btm layout', 'electronic city', 'yelahanka', 'hebbal', 'banashankari', 'rajajinagar',
+  'marathahalli', 'bellandur', 'sarjapur', 'jp nagar', 'basavanagudi', 'mg road',
+  'kothrud', 'hinjewadi', 'wakad', 'baner', 'viman nagar', 'hadapsar', 'aundh', 'shivajinagar',
+  'खारघर', 'पनवेल', 'कामोठे', 'कळंबोली', 'तळोजा', 'बेलापूर', 'बेलापुर', 'नेरुल', 'वाशी', 'ऐरोली', 'ठाणे',
+  'अंधेरी', 'बांद्रा', 'दादर', 'कुर्ला', 'बोरीवली', 'पवई', 'इंदिरानगर', 'कोरमंगला', 'कोथरुड', 'हिंजवडी',
+  'ಖಾರ್ಘರ್', 'ಪನ್ವೇಲ್', 'ವಾಶಿ', 'ಇಂದಿರಾನಗರ', 'ಕೋರಮಂಗಲ', 'ವೈಟ್‌ಫೀಲ್ಡ್', 'ಜಯನಗರ', 'ಮಲ್ಲೇಶ್ವರಂ', 'ಯಲಹಂಕ', 'ಹೆಬ್ಬಾಳ'
+];
+
+const AREA_STOP = /^(the|a|an|my|our|this|that|some|any|road|roads|street|streets|area|areas|locality|place|spot|front|front of|middle|corner|side|morning|evening|night|afternoon|day|days|time|dark|rain|water|pothole|potholes|garbage|waste|drain|drainage|sewage|light|streetlight|english|hindi|marathi|kannada|few words|detail|details|general|total|here|there|सड़क|रस्ता|रास्ता|घर|इलाका|इलाके|क्षेत्र|गली|कोने|ಮನೆ|ರಸ್ತೆ|ಪ್ರದೇಶ|ಬೀದಿ)$/i;
 const STEPS = ['Registered', 'Under Review', 'Assigned', 'Work in Progress', 'Resolved'];
 const CAT_EN = { road: 'Road damage / potholes', garbage: 'Garbage accumulation', water: 'Water-supply issue', light: 'Streetlight not working', drain: 'Drainage / sewage issue' };
 const CAT_TITLE = { road: 'Road damage', garbage: 'Garbage', water: 'Water supply issue', light: 'Streetlight not working', drain: 'Drainage issue' };
